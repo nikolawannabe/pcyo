@@ -121,6 +121,10 @@ keepsakes:
   rosin: "A cake of rosin"
   campfire: "A campfire, for Fiddles on Fire"
   ornament: "A snowflake ornament"
+  shaker: "A shaker egg"
+  ant: "A little ant, from the Ant Song"
+  scarf: "A dancing scarf"
+  drum: "A hand drum"
   instrument: "Your {instrument}"
 looking_ahead: "Next up: the 2027 Family Concert with the Sequim Community Orchestra, Saturday, February 27 at 2pm."
 
@@ -136,17 +140,100 @@ looking_ahead: "Next up: the 2027 Family Concert with the Sequim Community Orche
 # without a code see the shared fields. Keep `todo:` lines on the stop itself, not inside `towns:` (the page
 # leaves out stop-level todos only).
 tracks:
-  sound-sprouts: { same_as: suzuki-sprouts }
+  # Sound Sprouts started in fall 2026; families can join any term, and the concerts are optional for them.
+  # From the class page (stringbeans.org/sound-sprouts): fall was "Instruments: Session 1"; the Hello Song, the Ant
+  # Song and Johnny on the Woodpile are used every term; the holiday songs are the Holiday Session's.
+  sound-sprouts:
+    name: "Sound Sprouts"
+    picker: "Sound Sprouts"
+    favorites: ["The Hello Song", "The Ant Song", "Johnny on the Woodpile", "Oh My Aunt Came Back", "Down by the Bay", "Bill Grogan's Goat", "Chop Chop, Chippity Chop", "Eensy Weensy Spider", "Lavender's Blue", "Dancing with scarves", "Shaker eggs"]
+    stops:
+      - key: hello
+        when: "Fall 2026"
+        title: "Hello, Sound Sprouts!"
+        story: "Every class started with the Hello Song, greeting each of you by name, and ended with the Good-bye Song. In between you sang, chanted, moved and played rhythm instruments: shaker eggs, rhythm sticks and drums."
+        keepsake: shaker
+        activity:
+          kind: quiz
+          question: "Which song starts every Sound Sprouts class?"
+          choices:
+            - { label: "👋 The Hello Song", correct: true, feedback: "Yes! Hello, hello! It says hello to everyone by name." }
+            - { label: "🌙 The Good-bye Song", feedback: "That one ends class! Try again." }
+            - { label: "🐐 Bill Grogan's Goat", feedback: "That's a Follow Me! song. Try again." }
+      - key: ant-song
+        when: "Fall 2026"
+        title: "The Ant Song"
+        story: "The Ant Song is about a tiny ant climbing up your toe. You sang it to practice singing the right notes and keeping the rhythm, then echoed little tunes and rhythms back to your teacher."
+        keepsake: ant
+        activity:
+          kind: quiz
+          question: "Your teacher sings a little tune. What do you do?"
+          choices:
+            - { label: "🦜 Sing it right back", correct: true, feedback: "Yes! Echo it back, just like the teacher." }
+            - { label: "🤫 Stay quiet", feedback: "Hmm, give it a try! Sing it back." }
+            - { label: "🥁 Bang a drum", feedback: "Not this time: sing it back!" }
+      - key: follow-me
+        when: "Fall 2026"
+        title: "Follow Me!"
+        story: "In Follow Me! songs like Johnny on the Woodpile, Oh My Aunt Came Back and Down by the Bay, your teacher sang a line and you sang it back."
+        keepsake: star
+        activity:
+          kind: quiz
+          question: "In Oh My Aunt Came Back, you get to choose something for one verse. What is it?"
+          choices:
+            - { label: "🐘 An animal", correct: true, feedback: "Yes! What animal did you pick?" }
+            - { label: "🍰 A dessert", feedback: "Yum, but no! Try again." }
+            - { label: "🚗 A car", feedback: "Beep beep, but no! Try again." }
+      - key: classical-play
+        when: "Fall 2026"
+        title: "Classical Play"
+        story: "In Classical Play you pretended, moved and danced with scarves to music by Mozart, Rossini, Tchaikovsky and Bizet."
+        keepsake: scarf
+        activity:
+          kind: listen
+          tune: tell
+          question: "You danced to this one! Which piece is it?"
+          choices:
+            - { label: "William Tell Overture", correct: true, feedback: "Yes! Rossini wrote it. Gallop, gallop!" }
+            - { label: "Swan Lake", feedback: "Listen again: does it sound like galloping horses?" }
+            - { label: "Twinkle, Twinkle", feedback: "Listen again: does it sound like galloping horses?" }
+      - key: holiday-session
+        when: "Dec 4, 11 & 18, 2026"
+        title: "Holiday Sound Sprouts"
+        story: "In the Holiday Session you sang Deck the Halls, Jingle Bells and Jingle Jingle Little Bell, chanted a snowman rhyme and moved to music from the Nutcracker."
+        todo: "Check the snowman chant's title (Five Little Snowmen?): the class page shows it only as a picture."
+        keepsake: bell
+        activity:
+          kind: listen
+          tune: jingle
+          question: "Which holiday song is this?"
+          choices:
+            - { label: "🔔 Jingle Bells", correct: true, feedback: "Yes! Dashing through the snow…" }
+            - { label: "🎄 Deck the Halls", feedback: "Listen again: do you hear sleigh bells?" }
+            - { label: "⛄ The snowman chant", feedback: "Listen again: do you hear sleigh bells?" }
+      - key: next-term
+        when: "Coming up · January 2027"
+        title: "Instruments: Session 2"
+        story: "Next term: I've Been Working on the Railroad, 1 2 3 4 5 I Caught a Fish Alive!, Grandma's Glasses and Five Little Fishies. New friends can join any term!"
+        upcoming: true
+        keepsake: drum
+        activity:
+          kind: quiz
+          question: "Which song is coming up next term?"
+          choices:
+            - { label: "🚂 I've Been Working on the Railroad", correct: true, feedback: "Yes! All aboard for next term." }
+            - { label: "👋 The Hello Song", feedback: "That one is every term! Try again." }
+            - { label: "🔔 Jingle Bells", feedback: "That was the Holiday Session's. Try again." }
   suzuki-sprouts:
-    name: "Sprouts"
+    name: "Suzuki Sprouts"
     favorites: ["Twinkle 'taka taka stop stop'", "Taka taka stop stop on E", "Up Like a Rocket", "The Stuffy Song", "The Rest Position Song", "Jingle Bells"]  # pieces they played
-    picker: "Sound Sprouts and Suzuki Sprouts"
+    picker: "Suzuki Sprouts"
     stops:
       - key: family-concert
         events: [family-concert]
         when: "Feb 14, 2026"
         title: "Your Big Concert!"
-        story: "Sprouts played for a big crowd at the Family Concert, with the grown-up orchestra listening."
+        story: "Suzuki Sprouts played for a big crowd at the Family Concert, with the grown-up orchestra listening."
         keepsake: ticket
         activity:
           kind: quiz
@@ -160,7 +247,7 @@ tracks:
         events: [end-of-year-concert]
         when: "May 18, 2026"
         title: "Snowman Rhythm"
-        story: "At the End of Year Concert, Sprouts played the Twinkle 'taka taka stop stop' variation, Up Like a Rocket, the Stuffy Song and the Rest Position Song."
+        story: "At the End of Year Concert, Suzuki Sprouts played the Twinkle 'taka taka stop stop' variation, Up Like a Rocket, the Stuffy Song and the Rest Position Song."
         keepsake: snowman
         activity:
           kind: rhythm
