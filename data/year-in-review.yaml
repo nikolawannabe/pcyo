@@ -99,7 +99,7 @@ tunes:
   taka: { name: "Taka taka stop stop", tempo: 90, notes: "A4:.25 A4:.25 A4:.25 A4:.25 A4:.5 A4:.5 E5:.25 E5:.25 E5:.25 E5:.25 E5:.5 E5:.5" }
   ode: { name: "Ode to Joy", tempo: 110, notes: "F#4:1 F#4:1 G4:1 A4:1 A4:1 G4:1 F#4:1 E4:1 D4:1 D4:1 E4:1 F#4:1 F#4:1.5 E4:.5 E4:2" }
   jingle: { name: "Jingle Bells", tempo: 140, notes: "B4:1 B4:1 B4:2 B4:1 B4:1 B4:2 B4:1 D5:1 G4:1.5 A4:.5 B4:4" }
-  tell: { name: "William Tell Overture", tempo: 120, notes: "G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 C5:.5 D5:.5 E5:1" }
+  tell: { name: "Billy Tell Overture", tempo: 120, notes: "G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 C5:.5 D5:.5 E5:1" }
   spring: { name: "Spring", tempo: 100, notes: "E5:.5 G#5:.5 G#5:.5 G#5:.5 F#5:.25 E5:.25 B5:1.5 B5:.5 A5:.25 G#5:.25 G#5:.5 G#5:.5 F#5:.25 E5:.25 B5:1.5" }
 
 # The year's last screen: the globe, and "my favorite thing this year was…"
@@ -131,6 +131,10 @@ looking_ahead: "Next up: the 2027 Family Concert with the Sequim Community Orche
 #   listen: play a tune, pick which it is        rhythm: tap a rhythm (the long notes must be longer)
 #   strings: hear each open string, then answer  match: pieces to composers
 #   checklist: tick practice steps               count_in: count the intro, come in on beat ONE
+# A stop or track can have `towns:` with a `Sequim:` and a `Port Angeles:` entry: for a student whose code
+# names that town, its fields (when, story, keepsake, activity, favorites…) replace the shared ones. Players
+# without a code see the shared fields. Keep `todo:` lines on the stop itself, not inside `towns:` (the page
+# leaves out stop-level todos only).
 tracks:
   sound-sprouts: { same_as: suzuki-sprouts }
   suzuki-sprouts:
@@ -163,6 +167,7 @@ tracks:
           tune: taka
           syllables: [ta, ka, ta, ka, stop, stop]
           beats: [.25, .25, .25, .25, .5, .5]
+          tap_note: A4  # each tap's pitch: all on A, the "stop stop" too
           then: "Violinists: now try it on your E string, with the bow. Everyone else: clap it! Grown-ups clap along."
       - key: fall-concert
         events: [fall-concert-sequim]  # Sequim only: no Port Angeles Suzuki Sprouts class in fall, and Sound Sprouts don't play concerts
@@ -194,7 +199,10 @@ tracks:
 
   beginners:
     name: "Beginners"
-    favorites: ["My first open strings", "March of the Metronomes", "Ode to Joy", "Kum Ba Yah", "Shepherd's Hey", "Hot Cross Buns", "Au Clair de la Lune", "Merrily We Roll Along", "Boil 'Em Cabbage Down"]  # pieces they played; add Sequim's second fall piece once known
+    favorites: ["My first open strings", "Hot Cross Buns", "Au Clair de la Lune", "Merrily We Roll Along", "Boil 'Em Cabbage Down"]  # pieces they played; add Sequim's second fall piece once known
+    towns:
+      Sequim: { favorites: ["My first open strings", "Boil 'Em Cabbage Down"] }
+      Port Angeles: { favorites: ["My first open strings", "Hot Cross Buns", "Au Clair de la Lune", "Merrily We Roll Along"] }
     picker: "Beginner Strings"
     stops:
       - key: first-classes
@@ -206,38 +214,18 @@ tracks:
           kind: strings
           question: "Which string is the lowest?"
           answer: 0
-      - key: family-concert
-        events: [family-concert]
-        when: "Feb 14, 2026"
-        title: "On Stage at the Family Concert"
-        story: "Last year's Beginners from Sequim and Port Angeles played together for the first time at the Family Concert."
-        keepsake: ticket
-        activity:
-          kind: quiz
-          question: "The conductor raises their arms. What do you do?"
-          choices:
-            - { label: "Instruments up, ready to play", correct: true, feedback: "Yes! Watch the conductor for the first beat." }
-            - { label: "Wave to your family", feedback: "Later! First, get ready to play." }
-            - { label: "Start tuning", feedback: "Tuning comes before the conductor steps up. Try again." }
-      - key: end-of-year-concert
-        events: [end-of-year-concert]
-        when: "May 18, 2026"
-        title: "End of Year Tunes"
-        story: "Beginners played March of the Metronomes, Ode to Joy, Kum Ba Yah and Shepherd's Hey."
-        keepsake: stand
-        activity:
-          kind: listen
-          tune: ode
-          question: "Which piece from the concert is this?"
-          choices:
-            - { label: "Ode to Joy", correct: true, feedback: "Yes! Beethoven wrote it." }
-            - { label: "Shepherd's Hey", feedback: "Close! Listen again: this one is by Beethoven." }
-            - { label: "March of the Metronomes", feedback: "Listen again: this one is by Beethoven." }
       - key: fall-concert
         events: [fall-concert-sequim, fall-concert-pa]
         when: "Nov 9 & 13, 2026"
         title: "Your First Concert!"
-        story: "Beginners played their first concerts in Sequim and Port Angeles. In Sequim, Beginners and Intermediates played Boil 'Em Cabbage Down together. In Port Angeles they played Hot Cross Buns, Au Clair de la Lune and Merrily We Roll Along."
+        story: "Beginners played their first concerts: Boil 'Em Cabbage Down with the Intermediates in Sequim on Nov 9, and Hot Cross Buns, Au Clair de la Lune and Merrily We Roll Along in Port Angeles on Nov 13."
+        towns:  # each town's concert had its own music
+          Sequim:
+            when: "Nov 9, 2026"
+            story: "At your first concert, in Sequim on Nov 9, Beginners and Intermediates played Boil 'Em Cabbage Down together."
+          Port Angeles:
+            when: "Nov 13, 2026"
+            story: "At your first concert, in Port Angeles on Nov 13, Beginners played Hot Cross Buns, Au Clair de la Lune and Merrily We Roll Along."
         todo: "Sequim Nov 9 (Beginners and Intermediates together): what was the second piece? It wasn't announced on the video. PA pieces are confirmed by the video."
         keepsake: bouquet
         activity:
@@ -270,42 +258,65 @@ tracks:
         keepsake: metronome
         activity: { kind: count_in, beats_per_measure: 3, measures: 4, tempo: 96 }
 
-  intermediate:
+  intermediate:  # last year's Beginners: their spring concerts are the Beginners' ones
     name: "Intermediate Strings"
-    favorites: ["A Trumpeter's Lullaby", "Walking Basses", "William Tell Overture", "Spring", "Jasmine Flower", "Billy Boy", "Carnival of Venice", "A Touch of Blue", "Boil 'Em Cabbage Down"]  # pieces they played; add Sequim's second fall piece once known
+    favorites: ["March of the Metronomes", "Ode to Joy", "Kum Ba Yah", "Shepherd's Hey", "Jasmine Flower", "Billy Boy", "Carnival of Venice", "A Touch of Blue", "Boil 'Em Cabbage Down"]  # pieces they played; add Sequim's second fall piece once known
+    towns:
+      Sequim: { favorites: ["March of the Metronomes", "Ode to Joy", "Kum Ba Yah", "Shepherd's Hey", "Boil 'Em Cabbage Down"] }
+      Port Angeles: { favorites: ["March of the Metronomes", "Jasmine Flower", "Billy Boy", "Carnival of Venice", "A Touch of Blue"] }
     picker: "Intermediate Strings"
     stops:
       - key: family-concert
         events: [family-concert]
         when: "Feb 14, 2026"
-        title: "Side by Side with the SCO"
-        story: "At the 2026 Family Concert, Intermediate Strings played A Trumpeter's Lullaby by Leroy Anderson with the grown-up orchestra."
-        keepsake: trumpet
+        title: "On Stage at the Family Concert"
+        story: "Last year, as Beginners, you played at the Family Concert: Beginners from Sequim and Port Angeles played together for the first time."
+        keepsake: ticket
         activity:
           kind: quiz
-          question: "Which instrument had the solo in A Trumpeter's Lullaby?"
+          question: "The conductor raises their arms. What do you do?"
           choices:
-            - { label: "Trumpet", correct: true, feedback: "Yes! Nancy Nechodom played the solo." }
-            - { label: "French horn", feedback: "Hint: it's in the title." }
-            - { label: "Flute", feedback: "Hint: it's in the title." }
+            - { label: "Instruments up, ready to play", correct: true, feedback: "Yes! Watch the conductor for the first beat." }
+            - { label: "Wave to your family", feedback: "Later! First, get ready to play." }
+            - { label: "Start tuning", feedback: "Tuning comes before the conductor steps up. Try again." }
       - key: end-of-year-concert
         events: [end-of-year-concert]
         when: "May 18, 2026"
-        title: "Who Wrote It?"
-        story: "Sequim Intermediates played Walking Basses, the William Tell Overture and Spring."
-        keepsake: bust
+        title: "End of Year Tunes"
+        story: "At the End of Year Concert, Sequim and Port Angeles Beginners played March of the Metronomes together, and Sequim's Beginners also played Ode to Joy, Kum Ba Yah and Shepherd's Hey."
+        keepsake: stand
+        towns:  # May 18 program: only March of the Metronomes says "With PA Beginners" (Case recalls both towns played it together)
+          Sequim:
+            story: "At the End of Year Concert, still Beginners, you played March of the Metronomes with the Port Angeles Beginners, then Ode to Joy, Kum Ba Yah and Shepherd's Hey. Then you moved up to Intermediate Strings."
+          Port Angeles:
+            story: "At the End of Year Concert, still Beginners, you played March of the Metronomes together with the Sequim Beginners. Then you moved up to Intermediate Strings."
+            activity:
+              kind: quiz
+              question: "Which piece did the Port Angeles and Sequim Beginners play together?"
+              choices:
+                - { label: "March of the Metronomes", correct: true, feedback: "Yes! Both towns' Beginners played it together." }
+                - { label: "Ode to Joy", feedback: "That one was the Sequim Beginners'. Try again." }
+                - { label: "Shepherd's Hey", feedback: "That one was the Sequim Beginners'. Try again." }
         activity:
-          kind: match
-          pairs:
-            - { piece: "William Tell Overture", composer: "Rossini", tune: tell }
-            - { piece: "Spring", composer: "Vivaldi", tune: spring }
-            - { piece: "Walking Basses", composer: "Merle Isaac" }
-          extra: ["J. S. Bach"]
+          kind: listen
+          tune: ode
+          question: "Which piece from the concert is this?"
+          choices:
+            - { label: "Ode to Joy", correct: true, feedback: "Yes! Beethoven wrote it." }
+            - { label: "Shepherd's Hey", feedback: "Close! Listen again: this one is by Beethoven." }
+            - { label: "March of the Metronomes", feedback: "Listen again: this one is by Beethoven." }
       - key: fall-concert
         events: [fall-concert-sequim, fall-concert-pa]
         when: "Nov 9 & 13, 2026"
         title: "Tune Up!"
-        story: "Intermediate Strings played the fall concerts in Sequim and Port Angeles. In Sequim, Intermediates and Beginners played Boil 'Em Cabbage Down together. In Port Angeles they played Jasmine Flower, Billy Boy, Carnival of Venice and A Touch of Blue."
+        story: "Intermediate Strings played the fall concerts: Boil 'Em Cabbage Down with the Beginners in Sequim on Nov 9, and Jasmine Flower, Billy Boy, Carnival of Venice and A Touch of Blue in Port Angeles on Nov 13."
+        towns:
+          Sequim:
+            when: "Nov 9, 2026"
+            story: "At the fall concert in Sequim on Nov 9, Intermediates and Beginners played Boil 'Em Cabbage Down together."
+          Port Angeles:
+            when: "Nov 13, 2026"
+            story: "At the fall concert in Port Angeles on Nov 13, Intermediate Strings played Jasmine Flower, Billy Boy, Carnival of Venice and A Touch of Blue."
         todo: "Sequim Nov 9 (with the Beginners): what was the second piece? It wasn't announced on the video."
         keepsake: rosin
         activity:
@@ -332,7 +343,10 @@ tracks:
 
   youth-orchestra:
     name: "Youth Orchestra"
-    favorites: ["A Trumpeter's Lullaby", "Walking Basses", "William Tell Overture", "Spring", "Roaches in the Pantry", "Fiddles on Fire", "English Ode", "Gaelic Castle"]  # pieces they played
+    favorites: ["A Trumpeter's Lullaby", "Walking Basses", "Billy Tell Overture", "Spring", "Roaches in the Pantry", "Fiddles on Fire", "English Ode", "Gaelic Castle"]  # pieces they played
+    towns:  # Port Angeles players were Beginners in May, or new this fall
+      Sequim: { favorites: ["A Trumpeter's Lullaby", "Walking Basses", "Billy Tell Overture", "Spring", "Roaches in the Pantry", "Fiddles on Fire"] }
+      Port Angeles: { favorites: ["March of the Metronomes", "English Ode", "Gaelic Castle"] }
     picker: "Youth Orchestra"
     stops:
       - key: family-concert
@@ -341,6 +355,10 @@ tracks:
         title: "Side by Side with the SCO"
         story: "At the 2026 Family Concert, our most experienced players played A Trumpeter's Lullaby by Leroy Anderson with the Sequim Community Orchestra."
         keepsake: trumpet
+        towns:  # this fall's PA Youth Orchestra were Beginners on Feb 14: they heard this piece but didn't play it
+          Port Angeles:
+            title: "At the Family Concert"
+            story: "At the 2026 Family Concert you played with the Beginners, and heard our most experienced players play A Trumpeter's Lullaby by Leroy Anderson with the Sequim Community Orchestra."
         activity:
           kind: quiz
           question: "Which instrument had the solo in A Trumpeter's Lullaby?"
@@ -352,12 +370,25 @@ tracks:
         events: [end-of-year-concert]
         when: "May 18, 2026"
         title: "Who Wrote It?"
-        story: "At the End of Year Concert: Walking Basses, the William Tell Overture and Spring."
+        story: "At the End of Year Concert, the Sequim Intermediates played Walking Basses, the Billy Tell Overture and Spring."
         keepsake: bust
+        towns:
+          Sequim:
+            story: "At the End of Year Concert, as Intermediates, you played Walking Basses, the Billy Tell Overture and Spring."
+          Port Angeles:  # this fall's PA Youth Orchestra were PA Beginners in May, or not with PCYO yet
+            title: "End of Year Tunes"
+            story: "At the End of Year Concert, the Port Angeles Beginners played March of the Metronomes together with the Sequim Beginners."
+            activity:
+              kind: quiz
+              question: "Which piece did the Port Angeles and Sequim Beginners play together?"
+              choices:
+                - { label: "March of the Metronomes", correct: true, feedback: "Yes! Both towns' Beginners played it together." }
+                - { label: "Ode to Joy", feedback: "That one was the Sequim Beginners'. Try again." }
+                - { label: "Shepherd's Hey", feedback: "That one was the Sequim Beginners'. Try again." }
         activity:
           kind: match
           pairs:
-            - { piece: "William Tell Overture", composer: "Rossini", tune: tell }
+            - { piece: "Billy Tell Overture", composer: "Rossini", tune: tell }
             - { piece: "Spring", composer: "Vivaldi", tune: spring }
             - { piece: "Walking Basses", composer: "Merle Isaac" }
           extra: ["J. S. Bach"]
@@ -365,8 +396,16 @@ tracks:
         events: [fall-concert-sequim, fall-concert-pa]
         when: "Nov 9 & 13, 2026"
         title: "Your First Youth Orchestra Concert"
-        story: "The new Youth Orchestra played its first concerts: Roaches in the Pantry and Fiddles on Fire in Sequim, and English Ode and Gaelic Castle in Port Angeles."
+        story: "The new Youth Orchestra played its first concerts: Roaches in the Pantry and Fiddles on Fire in Sequim on Nov 9, and English Ode and Gaelic Castle in Port Angeles on Nov 13."
         keepsake: campfire
+        towns:
+          Sequim:
+            when: "Nov 9, 2026"
+            story: "The new Youth Orchestra's first concert, in Sequim on Nov 9: Roaches in the Pantry and Fiddles on Fire."
+          Port Angeles:
+            when: "Nov 13, 2026"
+            story: "The new Youth Orchestra's first concert, in Port Angeles on Nov 13: English Ode and Gaelic Castle."
+            keepsake: stand  # the campfire is for Fiddles on Fire, which Port Angeles didn't play
         activity:
           kind: quiz
           question: "In an orchestra, where do the first violins usually sit?"
@@ -392,11 +431,24 @@ tracks:
         keepsake: metronome
         activity: { kind: count_in, beats_per_measure: 3, measures: 4, tempo: 96 }
 
-  viola-lab: { same_as: adult-strings }
+  viola-lab:
+    name: "Adult Viola Lab"
+    picker_hidden: true  # families get here by their link only
+    favorites: []  # add pieces once known
+    stops:
+      - key: first-classes
+        when: "June 2026"
+        title: "Meet the Viola Lab"
+        story: "Adult Viola Lab started in June with a summer session, and kept playing through the fall."
+        keepsake: instrument
+        activity:
+          kind: strings
+          question: "Which string is the lowest?"
+          answer: 0
   adult-strings:
     name: "Adult Strings"
     favorites: ["Mayo Morrins", "Playing with the orchestra"]  # pieces they played; add the fall pieces once known
-    picker: "Adult Strings, Violin Lab and Viola Lab"
+    picker: "Adult Strings and Violin Lab"
     stops:
       - key: family-concert
         events: [family-concert]
@@ -409,7 +461,7 @@ tracks:
           kind: quiz
           question: "Who directed Adult Strings and the Sprouts at the Family Concert?"
           choices:
-            - { label: "Christine Faught", correct: true, feedback: "Yes! Christine teaches the Sprouts and the adult labs." }
+            - { label: "Christine Faught", correct: true, feedback: "Yes! Christine teaches the Sprouts and Adult Violin Lab." }
             - { label: "Leroy Anderson", feedback: "He wrote A Trumpeter's Lullaby! Try again." }
             - { label: "Vivaldi", feedback: "Not this century! Try again." }
       - key: end-of-year-concert
@@ -427,7 +479,7 @@ tracks:
         when: "Nov 30 – Dec 18, 2026"
         title: "Practice Like a Pro"
         story: "Continuing adults joined the Youth Orchestra and Intermediates for the Holiday Session."
-        todo: "Which adults played in the Holiday Session, and is Viola Lab a separate group?"
+        todo: "Which adults played in the Holiday Session? (Viola Lab had no Holiday Session.)"
         keepsake: ornament
         activity:
           kind: checklist

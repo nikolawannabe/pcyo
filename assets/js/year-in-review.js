@@ -149,6 +149,22 @@
     var t = D.tracks[key];
     return t && t.same_as ? D.tracks[t.same_as] : t;
   }
+  // a stop or track with `towns: { Sequim: {…}, "Port Angeles": {…} }` uses that town's fields instead of the
+  // shared ones, for a player whose code names the town (the towns' concerts had different music).
+  // Without a town (no code), the shared fields are used.
+  function forTown(item, town) {
+    if (!item || !item.towns) return item;
+    var out = {}, own = town && item.towns[town];
+    [item, own || {}].forEach(function (o) { for (var f in o) if (f !== "towns") out[f] = o[f]; });
+    return out;
+  }
+  function trackFor(player) { // the player's track, with their town's stories, activities and favorites
+    var t = forTown(trackOf(player.track), player.town);
+    var out = {};
+    for (var f in t) out[f] = t[f];
+    out.stops = t.stops.map(function (s) { return forTown(s, player.town); });
+    return out;
+  }
   function pickerTracks() { // one button per list of stops
     return Object.keys(D.tracks).filter(function (k) { return !D.tracks[k].same_as && !D.tracks[k].picker_hidden; });
   }
@@ -219,7 +235,7 @@
   }
 
   function mapScreen(player) {
-    var track = trackOf(player.track), prog = load(progressKey(player), { done: {} });
+    var track = trackFor(player), prog = load(progressKey(player), { done: {} });
     var lit = track.stops.filter(function (s) { return prog.done[s.key]; }).length;
     show(h("section", { class: "yir-map" },
       h("p", { class: "yir-kicker" }, D.title + " · " + track.name),
@@ -243,7 +259,7 @@
   }
 
   function stopScreen(player, index) {
-    var track = trackOf(player.track), stop = track.stops[index];
+    var track = trackFor(player), stop = track.stops[index];
     var after = h("div", { class: "yir-after", "aria-live": "polite" });
     function finished() {
       var prog = load(progressKey(player), { done: {} });
@@ -272,7 +288,7 @@
   }
 
   function globeScreen(player) {
-    var track = trackOf(player.track), key = progressKey(player), prog = load(key, { done: {} });
+    var track = trackFor(player), key = progressKey(player), prog = load(key, { done: {} });
     var done = track.stops.filter(function (s) { return prog.done[s.key]; });
     var plate = function () {
       var name = (prog.plate || "").trim();
@@ -406,9 +422,10 @@
           h("span", { class: "yir-snowman__face", "aria-hidden": "true" }, "⛄"), h("span", null, s));
       });
       var pad = h("button", { type: "button", class: "yir-pad", onclick: tap }, L.tap_here);
+      var tapNote = a.tap_note || "A4"; // every tap plays one pitch, little and big snowmen alike (the activity's `tap_note`)
       function tap() {
         var a2 = ctx(), now = a2 ? a2.currentTime : performance.now() / 1000;
-        if (a2) tone(freq(taps.length < 4 ? "A4" : "E5"), now, 0.12);
+        if (a2) tone(freq(tapNote), now, 0.12);
         taps.push(now);
         men[taps.length - 1].classList.add("yir-snowman--awake");
         if (taps.length < men.length) return;
