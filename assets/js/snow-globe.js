@@ -8,7 +8,7 @@
   PCYOSnowGlobe.mount(canvas, opts) draws it live and returns { update(opts), shake(), stop() }.
   PCYOSnowGlobe.card(opts) resolves to a PNG Blob (1080×1350) to share with friends and family.
   PCYOSnowGlobe.icon(key, px, instrument) is one keepsake as a small canvas; .chime() rings a shake chime.
-  Keepsakes (drawn here, so they look the same on every phone): ticket, snowman, star, bell, stand,
+  Keepsakes (drawn here, so they look the same on every phone): ticket, snowman, star, bell, stand, shaker, ant, scarf, drum,
   bouquet, metronome, trumpet, bust, rosin, campfire, ornament, violin, viola, cello, bass, and
   "instrument" (the player's own).
   opts: { items: ["ticket", "instrument", …], instrument: "cello", windows: 5, lit: 3, seed: "…", plate: "2026 · Beginners",
@@ -153,6 +153,51 @@
       });
       g.fillStyle = "#eef6ff"; poly(g, u, [-26, -44, 26, -44, 6, 0, -6, 0]); g.fill();
       g.fillStyle = "#e0484d"; g.fillRect(-9 * u, -24 * u, 18 * u, 5 * u);
+    },
+    // Sound Sprouts keepsakes: a shaker egg, the Ant Song's ant, a dance scarf for Classical Play, a hand drum
+    shaker: function (g, u) {
+      g.save(); g.translate(0, -34 * u); g.rotate(-0.35);
+      var gr = g.createRadialGradient(-8 * u, -12 * u, 2 * u, 0, 0, 34 * u);
+      gr.addColorStop(0, "#fff4b8"); gr.addColorStop(0.6, "#ffd54a"); gr.addColorStop(1, "#c98f10");
+      g.fillStyle = gr; ell(g, u, 0, 0, 22, 30, 0); g.fill();
+      g.strokeStyle = "#e0484d"; g.lineWidth = 3 * u; g.beginPath(); g.moveTo(-21 * u, 4 * u); g.quadraticCurveTo(0, 14 * u, 21 * u, 4 * u); g.stroke();
+      g.restore();
+      g.strokeStyle = "#eef6ff"; g.lineWidth = 2 * u; g.lineCap = "round"; // little "shake" lines
+      [[-34, -50, -42, -56], [-36, -36, -46, -36], [30, -58, 38, -66]].forEach(function (l) { g.beginPath(); g.moveTo(l[0] * u, l[1] * u); g.lineTo(l[2] * u, l[3] * u); g.stroke(); });
+    },
+    ant: function (g, u) {
+      g.strokeStyle = INK; g.lineWidth = 2.5 * u; g.lineCap = "round";
+      [-14, 0, 14].forEach(function (x) { // three pairs of legs from the middle
+        g.beginPath(); g.moveTo(x * 0.4 * u, -22 * u); g.lineTo((x - 6) * u, -4 * u); g.stroke();
+      });
+      g.fillStyle = "#3a2a2a"; ell(g, u, -26, -30, 15, 12, 0); g.fill(); ell(g, u, 0, -26, 10, 8, 0); g.fill(); circle(g, u, 22, -34, 10); g.fill();
+      g.fillStyle = "#eef6ff"; circle(g, u, 25, -36, 3); g.fill(); g.fillStyle = INK; circle(g, u, 26, -36, 1.4); g.fill();
+      g.strokeStyle = "#3a2a2a"; g.lineWidth = 2 * u;
+      g.beginPath(); g.moveTo(24 * u, -43 * u); g.quadraticCurveTo(30 * u, -58 * u, 38 * u, -56 * u); g.stroke();
+      g.beginPath(); g.moveTo(19 * u, -43 * u); g.quadraticCurveTo(20 * u, -60 * u, 28 * u, -62 * u); g.stroke();
+    },
+    scarf: function (g, u) {
+      g.save(); g.translate(0, -60 * u);
+      [["#ff9ccf", 0], ["#9b8cff", 10], ["#4fe3c1", 20]].forEach(function (band) { // a floating, waving scarf
+        g.fillStyle = band[0]; g.beginPath();
+        g.moveTo(-40 * u, (-20 + band[1]) * u);
+        g.bezierCurveTo(-14 * u, (-40 + band[1]) * u, 10 * u, (0 + band[1]) * u, 40 * u, (-18 + band[1]) * u);
+        g.lineTo(40 * u, (-8 + band[1]) * u);
+        g.bezierCurveTo(10 * u, (10 + band[1]) * u, -14 * u, (-30 + band[1]) * u, -40 * u, (-10 + band[1]) * u);
+        g.closePath(); g.fill();
+      });
+      g.restore();
+    },
+    drum: function (g, u) {
+      g.fillStyle = "#c0392b"; poly(g, u, [-32, -50, 32, -50, 28, -6, -28, -6]); g.fill();
+      g.strokeStyle = "#ffdf9e"; g.lineWidth = 2.5 * u; g.beginPath(); // zig-zag lacing
+      for (var i = 0; i <= 8; i++) { var x = -30 + i * 7.5, y = i % 2 ? -10 : -46; if (i) g.lineTo(x * u, y * u); else g.moveTo(x * u, y * u); }
+      g.stroke();
+      g.fillStyle = "#fbf7ec"; ell(g, u, 0, -50, 32, 9, 0); g.fill();
+      g.strokeStyle = "#8a5a10"; g.lineWidth = 2 * u; ell(g, u, 0, -50, 32, 9, 0); g.stroke();
+      g.strokeStyle = WOOD_DK; g.lineWidth = 4 * u; g.lineCap = "round"; // a drumstick resting on top
+      g.beginPath(); g.moveTo(-8 * u, -62 * u); g.lineTo(36 * u, -86 * u); g.stroke();
+      g.fillStyle = WOOD_DK; circle(g, u, -9, -61, 5); g.fill();
     },
     metronome: function (g, u) {
       g.fillStyle = WOOD; poly(g, u, [-30, 0, 30, 0, 12, -100, -12, -100]); g.fill();
@@ -377,6 +422,13 @@
     scene.flakes.forEach(function (f) {
       g.beginPath(); g.arc(cx + f.x * R, cy + f.y * R, f.s * R, 0, Math.PI * 2); g.fill();
     });
+    // gold glitter from a shake, twinkling as it fades
+    (scene.glitter || []).forEach(function (s) {
+      g.globalAlpha = Math.max(0, Math.min(1, s.life * 1.4)) * (0.6 + 0.4 * Math.sin(t * 9 + s.twinkle));
+      g.fillStyle = s.snow ? "#ffffff" : s.twinkle > 3 ? C.gold : C.goldHi; // extra snow, or half deep and half pale gold
+      g.beginPath(); g.arc(cx + s.x * R, cy + s.y * R, s.s * R, 0, Math.PI * 2); g.fill();
+    });
+    g.globalAlpha = 1;
 
     g.restore(); // end of the inside
 
@@ -420,16 +472,75 @@
     g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
   }
 
-  // move the snow one step: drifting down, or swirling after a shake
+  // ---------- the shake: a storm of snow and glitter that swirls, then settles ----------
+  var STORM_SECONDS = 4;        // how long a shake keeps the snow whirling
+  var SWIRL_SPIN = 3.2;         // how fast the vortex turns at the start (it winds down as the storm ends)
+  var SWIRL_GRAB = 5;           // how quickly flakes are pulled into the vortex
+  var STORM_JITTER = 2.5;       // random tumbling on top of the swirl
+  var STORM_DAMPING = 0.75;     // speed kept per second during a storm (the calm drift keeps 0.35)
+  var CALM_DAMPING = 0.35;
+  var GLASS_EDGE = 0.96;        // flakes bounce back inside this radius while swirling
+  var GLITTER_COUNT = 110;      // gold sparkles added by each shake
+  var BURST_COUNT = 140;        // extra snowflakes stirred up by each shake (they melt away as it settles)
+  var GLITTER_SECONDS = 5;      // how long a sparkle lasts
+  var WOBBLE_DEGREES = 6;       // how far the globe rocks on its base
+  var WOBBLE_PER_SECOND = 2.2;  // rocks back and forth this many times a second
+
+  // how strong the storm is now: 1 just after a shake, easing to 0 at the end
+  function stormStrength(scene) { return scene.storm > 0 ? Math.pow(scene.storm / STORM_SECONDS, 1.5) : 0; }
+
+  // move one flake or sparkle: drift down when calm; during a storm, swirl around the middle and stay in the glass
+  function moveFlake(f, dt, calm, swirl, strength) {
+    f.vx *= Math.pow(strength > 0 ? STORM_DAMPING : CALM_DAMPING, dt);
+    f.vy *= Math.pow(strength > 0 ? STORM_DAMPING : CALM_DAMPING, dt);
+    if (strength > 0) {
+      f.vx += (-f.y * swirl - f.vx) * SWIRL_GRAB * strength * dt + (Math.random() - 0.5) * STORM_JITTER * strength * dt;
+      f.vy += (f.x * swirl - f.vy) * SWIRL_GRAB * strength * dt + (Math.random() - 0.5) * STORM_JITTER * strength * dt;
+    }
+    f.x += (f.vx + Math.sin(f.drift + f.y * 4) * 0.02) * dt;
+    f.y += (f.vy + (calm ? 0 : (0.06 + f.s * 4) * (1 - strength))) * dt;
+    var d = Math.sqrt(f.x * f.x + f.y * f.y);
+    if (strength > 0 && d > GLASS_EDGE) { // bounce off the glass instead of leaving the globe
+      var nx = f.x / d, ny = f.y / d, out = f.vx * nx + f.vy * ny;
+      f.x = nx * GLASS_EDGE; f.y = ny * GLASS_EDGE;
+      if (out > 0) { f.vx -= 1.6 * out * nx; f.vy -= 1.6 * out * ny; }
+      return;
+    }
+    if (f.y > 1.05) { f.y = -1.05; f.x = Math.random() * 2 - 1; }
+    if (f.y < -1.1) f.y = 1.0;
+    if (f.x > 1.05) f.x = -1.05; if (f.x < -1.05) f.x = 1.05;
+  }
+
+  // move the snow one step: drifting down, or swirling while a shake's storm lasts
   function step(scene, dt, calm) {
-    scene.flakes.forEach(function (f) {
-      f.vx *= Math.pow(0.35, dt); f.vy *= Math.pow(0.35, dt);
-      f.x += (f.vx + Math.sin(f.drift + f.y * 4) * 0.02) * dt;
-      f.y += (f.vy + (calm ? 0 : 0.06 + f.s * 4)) * dt;
-      if (f.y > 1.05) { f.y = -1.05; f.x = Math.random() * 2 - 1; }
-      if (f.y < -1.1) f.y = 1.0;
-      if (f.x > 1.05) f.x = -1.05; if (f.x < -1.05) f.x = 1.05;
+    var strength = stormStrength(scene), swirl = SWIRL_SPIN * strength * (scene.spinWay || 1);
+    scene.flakes.forEach(function (f) { moveFlake(f, dt, calm, swirl, strength); });
+    scene.glitter = (scene.glitter || []).filter(function (s) {
+      moveFlake(s, dt, calm, swirl * 1.15, strength);
+      s.life -= dt / GLITTER_SECONDS;
+      return s.life > 0;
     });
+    if (scene.storm > 0) { scene.storm = Math.max(0, scene.storm - dt); scene.stormAge = (scene.stormAge || 0) + dt; }
+  }
+
+  // start (or stir up again) a storm: flakes get a big kick, gold glitter bursts out, the vortex picks a direction
+  function startStorm(scene) {
+    scene.storm = STORM_SECONDS; scene.stormAge = 0;
+    scene.spinWay = Math.random() < 0.5 ? -1 : 1;
+    scene.flakes.forEach(function (f) { f.vx = (Math.random() - 0.5) * 3.2; f.vy = -0.8 - Math.random() * 1.8; });
+    scene.glitter = scene.glitter || [];
+    for (var i = 0; i < GLITTER_COUNT + BURST_COUNT; i++) { // sparkles and extra snow, kicked up from the ground
+      var a = Math.random() * Math.PI * 2, r = Math.random() * 0.6, isSnow = i >= GLITTER_COUNT;
+      scene.glitter.push({ x: Math.cos(a) * r, y: 0.5 + Math.sin(a) * r * 0.4, vx: (Math.random() - 0.5) * 3.5, vy: -1.2 - Math.random() * 2.2,
+        s: isSnow ? 0.006 + Math.random() * 0.01 : 0.008 + Math.random() * 0.012, drift: Math.random() * 6,
+        life: 0.6 + Math.random() * 0.4, twinkle: Math.random() * 6, snow: isSnow });
+    }
+  }
+
+  // how far the whole globe is rocked now (radians): a quick wobble that fades with the storm
+  function wobbleAngle(scene) {
+    var strength = stormStrength(scene);
+    return strength > 0 ? WOBBLE_DEGREES * Math.PI / 180 * strength * Math.sin((scene.stormAge || 0) * WOBBLE_PER_SECOND * Math.PI * 2) : 0;
   }
 
   function fontsFrom(el) {
@@ -457,7 +568,11 @@
       last = now;
       if (!still) step(scene, dt);
       g.clearRect(0, 0, w, w * 1.13);
+      var tilt = still ? 0 : wobbleAngle(scene);
+      g.save();
+      if (tilt) { g.translate(w / 2, w * 1.1); g.rotate(tilt); g.translate(-w / 2, -w * 1.1); } // rock on the base
       draw(g, 0, 0, w, opts, scene, still ? 0 : t, fonts);
+      g.restore();
       if (!still) requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
@@ -465,8 +580,12 @@
     return {
       update: function (o) { for (var k in o) opts[k] = o[k]; if (still) requestAnimationFrame(frame); },
       shake: function () {
-        scene.flakes.forEach(function (f) { f.vx = (Math.random() - 0.5) * 2.4; f.vy = -0.6 - Math.random() * 1.4; });
-        if (still) { step(scene, 0.3, true); requestAnimationFrame(frame); }
+        if (still) { // reduced motion: one calm stir, no storm, no rocking
+          scene.flakes.forEach(function (f) { f.vx = (Math.random() - 0.5) * 2.4; f.vy = -0.6 - Math.random() * 1.4; });
+          step(scene, 0.3, true); requestAnimationFrame(frame);
+          return;
+        }
+        startStorm(scene);
       },
       stop: function () { running = false; }
     };
