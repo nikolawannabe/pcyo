@@ -109,6 +109,11 @@
 .yir-choice[aria-pressed="true"], .yir-chip[aria-pressed="true"] { border-color: var(--yir-frost-gold); box-shadow: var(--yir-glow-gold); }
 .yir-choice--right { background: var(--yir-aurora-teal); color: var(--yir-teal-ink); border-color: transparent; box-shadow: var(--yir-glow-teal); }
 .yir-choice--wrong { border-style: dashed; opacity: 0.6; }
+/* a choice with a picture above its words (Your Big Concert!'s stick figures) */
+.yir-choice--picture { display: inline-flex; flex-direction: column; align-items: center; gap: 0.3rem; min-width: 7rem; }
+.yir-choice__picture { width: 3.75rem; height: 3.75rem; display: block; }
+/* on the teal of a right answer, white lines need a dark backing to stay visible (WCAG 3:1 for pictures) */
+.yir-choice--right .yir-choice__picture { background: var(--yir-night); border-radius: 50%; }
 .yir-choice:disabled, .yir-chip:disabled { cursor: default; }
 .yir-chip:disabled { opacity: 0.45; }
 

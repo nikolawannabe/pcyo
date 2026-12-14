@@ -248,9 +248,10 @@ tracks:
           kind: quiz
           question: "When your song ends, what do you do?"
           choices:
-            - { label: "Take a bow", correct: true, sound: applause, feedback: "Take a bow! Hear the clapping?" }
-            - { label: "Run off the stage", feedback: "Silly! Try again." }
-            - { label: "Hide behind the cello", feedback: "Silly! Try again." }
+            # stick figures from the claude.ai mockups (Snow Globe Season — Sprouts mockups, Feb.dc.html)
+            - { label: "Take a bow", picture: "/images/game/stick-bow.svg", correct: true, sound: applause, feedback: "Take a bow! Hear the clapping?" }
+            - { label: "Run off the stage", picture: "/images/game/stick-run.svg", feedback: "Silly! Try again." }
+            - { label: "Take a nap", picture: "/images/game/stick-nap.svg", feedback: "Silly! Try again." }
           then: "Play your concert song for us at home, then take a bow!"
       - key: end-of-year-concert
         events: [end-of-year-concert]

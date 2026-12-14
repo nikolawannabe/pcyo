@@ -447,7 +447,8 @@
         videoSlot,
         h("h2", { class: "yir-subtitle" }, a.question),
         h("div", { class: "yir-choices" }, a.choices.map(function (c) {
-          return h("button", { type: "button", class: "yir-choice", onclick: function (e) {
+          // a choice may show a picture above its words (`picture:`, a file under static/images/game/)
+          return h("button", { type: "button", class: "yir-choice" + (c.picture ? " yir-choice--picture" : ""), onclick: function (e) {
             fb.textContent = c.feedback || "";
             if (c.correct) {
               e.currentTarget.classList.add("yir-choice--right");
@@ -455,7 +456,7 @@
               if (c.sound === "applause") applause();
               done();
             } else e.currentTarget.classList.add("yir-choice--wrong");
-          } }, c.label);
+          } }, c.picture ? h("img", { class: "yir-choice__picture", src: c.picture, alt: "" }) : null, c.label);
         })),
         fb);
     },
