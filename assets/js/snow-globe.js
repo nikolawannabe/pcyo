@@ -286,13 +286,21 @@
     g.closePath();
   }
 
-  // where keepsakes stand in the snow (x, y as fractions of the radius, and a scale), best spots first
-  var SPOTS = [[-0.36, 0.72, 1], [0.38, 0.72, 1], [0.01, 0.79, 0.92], [-0.66, 0.6, 0.8], [0.67, 0.62, 0.8], [-0.12, 0.62, 0.7]];
+  // where keepsakes stand in the snow (x, y as fractions of the radius, and a scale), best spots first.
+  // The longest year has 7 stops (Sprouts -> Beginners, Holiday Session); 9 spots leave room to grow.
+  var SPOTS = [[-0.36, 0.72, 1], [0.38, 0.72, 1], [0.01, 0.79, 0.92], [-0.66, 0.6, 0.8], [0.67, 0.62, 0.8], [-0.12, 0.62, 0.7],
+    [0.2, 0.6, 0.7], [-0.5, 0.5, 0.6], [0.52, 0.5, 0.6]];
+  var EXTRA_SCALE = 0.55;   // a keepsake beyond the spots is drawn this much smaller...
+  var EXTRA_SHIFT = 0.14;   // ...and this far (fraction of the radius) to the side of a spot, so none hides another
 
   function drawKeepsakes(g, cx, cy, R, items, instr, t, r) {
     var spots = SPOTS.slice(0, Math.max(items.length, 1));
     for (var i = spots.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), tmp = spots[i]; spots[i] = spots[j]; spots[j] = tmp; }
-    var placed = items.map(function (it, k) { return { it: it, at: spots[k] || SPOTS[k % SPOTS.length] }; });
+    var placed = items.map(function (it, k) {
+      if (spots[k]) return { it: it, at: spots[k] };
+      var base = SPOTS[k % SPOTS.length], side = Math.floor(k / SPOTS.length) % 2 ? -1 : 1; // more than 9: squeeze in
+      return { it: it, at: [base[0] + side * EXTRA_SHIFT, base[1] + 0.04, base[2] * EXTRA_SCALE] };
+    });
     placed.sort(function (a, b) { return a.at[1] - b.at[1]; });
     placed.forEach(function (p, k) {
       var fn = keepsakeOf(p.it, instr);
