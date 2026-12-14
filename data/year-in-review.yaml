@@ -1,0 +1,470 @@
+# The year-in-review game at /game/ ("Snow Globe Season"): every word, event, track and stop it shows.
+# layouts/year-in-review.html hands this file to assets/js/year-in-review.js, which draws the game from it.
+#
+# Families open the game from the link in their email: /game/?c=<code>. The code comes from roster (Game
+# codes page, CSV) and says the game year, town, track, instrument and which events below the student took
+# part in. Without a link, a family picks a group and plays without the "you were there" badges; typing a
+# code is tucked under "Have a code instead?".
+#
+# Keep in step with roster (~/src/roster):
+#   - events: the same keys and bits as roster's game_events table (db/migrations/0008_game_codes.up.sql).
+#     Never renumber a bit once codes are printed.
+#   - tracks: the same keys as roster's internal/gamecode Tracks.
+#
+# A stop with `todo:` still needs facts we don't have yet (no program for that group); the game shows it,
+# and the todo line is only for us.
+
+edition: 2026
+title: "Snow Globe Season"
+subtitle: "Our year in music, 2026"
+lede: "Look back at the concerts and classes of 2026 with your musician. Each stop lights a window in your snow globe and adds a keepsake."
+
+labels:
+  pick_group: "Which group does your musician play in?"
+  link_note: "Got an email from PCYO? Open the game from the link in it, and your musician's own concerts light up."
+  code_details: "Have a code instead?"
+  code_prompt: "Type your musician's code"
+  code_placeholder: "e.g. 7MCAW-22FCS"
+  code_button: "Open my year"
+  code_typo: "That code has a typo. Check it against your email and try again."
+  code_bad: "We couldn't read that code."
+  code_old: "That link is for another year's game."
+  change_player: "Not you? Start over"
+  map_title: "Your year"
+  map_intro: "Tap a window to open it. Play together: grown-ups read, musicians answer and play."
+  you_played: "You played!"
+  group_played: "Your group played"
+  coming_up: "Coming up"
+  done: "Done"
+  open_stop: "Open"
+  back: "Back to your year"
+  next: "Next window"
+  try_again: "Try again"
+  play: "Play"
+  playing: "Playing…"
+  listen: "Listen"
+  check: "Check"
+  keepsake: "{name} goes in your globe!"
+  globe_title: "Your snow globe"
+  globe_shake: "Shake the globe"
+  globe_open: "See your snow globe"
+  favorite_q: "My favorite thing this year was…"
+  favorite_own: "Or write your own"
+  favorite_line: "My favorite this year: {fav}"
+  print_card: "Print my globe card"
+  share_globe: "Share my globe"
+  share_text: "Our year in music with the Peninsula Community Youth Orchestra"
+  share_hold: "Here's your globe picture. Save it, or press and hold it to send it to family and friends."
+  share_download: "Save the picture"
+  plate_label: "A name for the plate (optional)"
+  plate_note: "It goes on the globe's golden plate and on the picture you share. It stays on this device; leave it empty to keep names off the picture."
+  card_title: "My snow globe"
+  card_title_named: "{name}'s snow globe"
+  card_stops: "{n} of {m} stops lit · {group}"
+  card_footer: "Peninsula Community Youth Orchestra · pcyo.kids"
+  progress: "windows lit"
+  sound_note: "Turn your sound on. The tunes are played by your phone or computer, not a recording of our students."
+  instrument_q: "Which instrument do you play?"
+  tap_string: "Tap a string to hear it"
+  tap_here: "Tap"
+  start: "Start"
+  restart: "Restart"
+  come_in: "Come in!"
+  show_count: "Show the count"
+  # Count In: {measures} is the activity's count-in length, {beats} how many whole beats off the tap was
+  count_how: "Press Start and listen: {measures} measures of ONE-two-three clicks. The clicks stop, and the next ONE is yours: tap Come in! right on it."
+  too_early: "A little early. Wait for beat ONE!"
+  too_late: "A little late. Listen for ONE and try again."
+  early_by: "{beats} beat(s) early: that ONE was still part of the count-in. Let all {measures} measures go by, then come in on the next ONE."
+  late_by: "{beats} beat(s) late. Come in on the very first ONE after the clicks stop."
+  right_on: "Right on beat ONE!"
+
+# The year's events, as roster numbers them. `bit` is the code's bit for "took part in this".
+events:
+  - { key: family-concert, bit: 0, name: "SCO Family Concert", date: "Feb 14, 2026" }
+  - { key: end-of-year-concert, bit: 1, name: "PCYO End of Year Concert", date: "May 18, 2026" }
+  - { key: fall-concert-sequim, bit: 2, name: "Fall Concert in Sequim", date: "Nov 9, 2026" }
+  - { key: fall-concert-pa, bit: 3, name: "Fall Concert in Port Angeles", date: "Nov 13, 2026" }
+  - { key: holiday-session, bit: 4, name: "Holiday Session", date: "Nov 30 – Dec 18, 2026" }
+
+instruments:
+  violin: { name: "Violin", strings: [G3, D4, A4, E5] }
+  viola: { name: "Viola", strings: [C3, G3, D4, A4] }
+  cello: { name: "Cello", strings: [C2, G2, D3, A3] }
+  bass: { name: "Bass", strings: [E1, A1, D2, G2] }
+
+# Tunes the game plays (all public domain): notes with lengths in beats, at `tempo` beats a minute.
+tunes:
+  twinkle: { name: "Twinkle, Twinkle, Little Star", tempo: 100, notes: "A4:1 A4:1 E5:1 E5:1 F#5:1 F#5:1 E5:2 D5:1 D5:1 C#5:1 C#5:1 B4:1 B4:1 A4:2" }
+  taka: { name: "Taka taka stop stop", tempo: 90, notes: "A4:.25 A4:.25 A4:.25 A4:.25 A4:.5 A4:.5 E5:.25 E5:.25 E5:.25 E5:.25 E5:.5 E5:.5" }
+  ode: { name: "Ode to Joy", tempo: 110, notes: "F#4:1 F#4:1 G4:1 A4:1 A4:1 G4:1 F#4:1 E4:1 D4:1 D4:1 E4:1 F#4:1 F#4:1.5 E4:.5 E4:2" }
+  jingle: { name: "Jingle Bells", tempo: 140, notes: "B4:1 B4:1 B4:2 B4:1 B4:1 B4:2 B4:1 D5:1 G4:1.5 A4:.5 B4:4" }
+  tell: { name: "William Tell Overture", tempo: 120, notes: "G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 C5:.5 D5:.5 E5:1" }
+  spring: { name: "Spring", tempo: 100, notes: "E5:.5 G#5:.5 G#5:.5 G#5:.5 F#5:.25 E5:.25 B5:1.5 B5:.5 A5:.25 G#5:.25 G#5:.5 G#5:.5 F#5:.25 E5:.25 B5:1.5" }
+
+# The year's last screen: the globe, and "my favorite thing this year was…"
+# For every group, after the group's own favorites (tracks.<group>.favorites: the pieces they played).
+favorites: ["Playing with friends", "My teacher"]
+
+# What each keepsake is called ("A sleigh bell goes in your globe!"). Drawn by assets/js/snow-globe.js.
+# "instrument" is the player's own (violin, viola, cello or bass).
+keepsakes:
+  ticket: "A concert ticket"
+  snowman: "A snowman"
+  star: "A gold star"
+  bell: "A sleigh bell"
+  stand: "A music stand"
+  bouquet: "A bouquet for your bow"
+  metronome: "A metronome"
+  trumpet: "A trumpet, for playing with the grown-up orchestra"
+  bust: "A tiny composer statue"
+  rosin: "A cake of rosin"
+  campfire: "A campfire, for Fiddles on Fire"
+  ornament: "A snowflake ornament"
+  instrument: "Your {instrument}"
+looking_ahead: "Next up: the 2027 Family Concert with the Sequim Community Orchestra, Saturday, February 27 at 2pm."
+
+# Each track: the stops a student of that track sees, in order. Tracks with the same stops point to one
+# list with `same_as`. A stop names the events it is about (`events`); the badge says "You played!" when
+# the student's code has any of them. Activities (kind):
+#   quiz: a question and choices (a choice with `sound: applause` gets clapping)
+#   listen: play a tune, pick which it is        rhythm: tap a rhythm (the long notes must be longer)
+#   strings: hear each open string, then answer  match: pieces to composers
+#   checklist: tick practice steps               count_in: count the intro, come in on beat ONE
+tracks:
+  sound-sprouts: { same_as: suzuki-sprouts }
+  suzuki-sprouts:
+    name: "Sprouts"
+    favorites: ["Twinkle 'taka taka stop stop'", "Taka taka stop stop on E", "Up Like a Rocket", "The Stuffy Song", "The Rest Position Song", "Jingle Bells"]  # pieces they played
+    picker: "Sound Sprouts and Suzuki Sprouts"
+    stops:
+      - key: family-concert
+        events: [family-concert]
+        when: "Feb 14, 2026"
+        title: "Your Big Concert!"
+        story: "Sprouts played for a big crowd at the Family Concert, with the grown-up orchestra listening."
+        keepsake: ticket
+        activity:
+          kind: quiz
+          question: "When your song ends, what do you do?"
+          choices:
+            - { label: "Take a bow", correct: true, sound: applause, feedback: "Take a bow! Hear the clapping?" }
+            - { label: "Run off the stage", feedback: "Silly! Try again." }
+            - { label: "Hide behind the cello", feedback: "Silly! Try again." }
+          then: "Play your concert song for us at home, then take a bow!"
+      - key: end-of-year-concert
+        events: [end-of-year-concert]
+        when: "May 18, 2026"
+        title: "Snowman Rhythm"
+        story: "At the End of Year Concert, Sprouts played the Twinkle 'taka taka stop stop' variation, Up Like a Rocket, the Stuffy Song and the Rest Position Song."
+        keepsake: snowman
+        activity:
+          kind: rhythm
+          tune: taka
+          syllables: [ta, ka, ta, ka, stop, stop]
+          beats: [.25, .25, .25, .25, .5, .5]
+          then: "Violinists: now try it on your E string, with the bow. Everyone else: clap it! Grown-ups clap along."
+      - key: fall-concert
+        events: [fall-concert-sequim]  # Sequim only: no Port Angeles Suzuki Sprouts class in fall, and Sound Sprouts don't play concerts
+        when: "Nov 9, 2026"
+        title: "Name That Tune"
+        story: "At the fall concert in Sequim, Suzuki Sprouts played 'taka taka stop stop' on the E string and the Twinkle 'taka taka stop stop' variation."
+        keepsake: star
+        activity:
+          kind: listen
+          tune: twinkle
+          question: "Listen. Which song is it?"
+          choices:
+            - { label: "⭐ Twinkle, Twinkle", correct: true, feedback: "Yes! The song every Sprout learns." }
+            - { label: "🔔 Jingle Bells", feedback: "Hmm, listen again. Is it about a star?" }
+            - { label: "🚀 Up Like a Rocket", feedback: "Hmm, listen again. Is it about a star?" }
+      - key: holiday
+        when: "December"
+        title: "Jingly Song"
+        story: "Winter is here! Can you name this jingly song?"
+        keepsake: bell
+        activity:
+          kind: listen
+          tune: jingle
+          question: "Which picture goes with the song?"
+          choices:
+            - { label: "🛷 A sleigh", correct: true, feedback: "Jingle Bells! A sleigh bell goes in your globe." }
+            - { label: "🐟 A fish", feedback: "Hmm, listen again. Do you hear jingling?" }
+            - { label: "🚂 A train", feedback: "Hmm, listen again. Do you hear jingling?" }
+
+  beginners:
+    name: "Beginners"
+    favorites: ["My first open strings", "March of the Metronomes", "Ode to Joy", "Kum Ba Yah", "Shepherd's Hey", "Hot Cross Buns", "Au Clair de la Lune", "Merrily We Roll Along", "Boil 'Em Cabbage Down"]  # pieces they played; add Sequim's second fall piece once known
+    picker: "Beginner Strings"
+    stops:
+      - key: first-classes
+        when: "September 2026"
+        title: "Meet Your Instrument"
+        story: "In your first classes you learned to hold your instrument and play its four open strings, from Strictly Strings Book 1."
+        keepsake: instrument
+        activity:
+          kind: strings
+          question: "Which string is the lowest?"
+          answer: 0
+      - key: family-concert
+        events: [family-concert]
+        when: "Feb 14, 2026"
+        title: "On Stage at the Family Concert"
+        story: "Last year's Beginners from Sequim and Port Angeles played together for the first time at the Family Concert."
+        keepsake: ticket
+        activity:
+          kind: quiz
+          question: "The conductor raises their arms. What do you do?"
+          choices:
+            - { label: "Instruments up, ready to play", correct: true, feedback: "Yes! Watch the conductor for the first beat." }
+            - { label: "Wave to your family", feedback: "Later! First, get ready to play." }
+            - { label: "Start tuning", feedback: "Tuning comes before the conductor steps up. Try again." }
+      - key: end-of-year-concert
+        events: [end-of-year-concert]
+        when: "May 18, 2026"
+        title: "End of Year Tunes"
+        story: "Beginners played March of the Metronomes, Ode to Joy, Kum Ba Yah and Shepherd's Hey."
+        keepsake: stand
+        activity:
+          kind: listen
+          tune: ode
+          question: "Which piece from the concert is this?"
+          choices:
+            - { label: "Ode to Joy", correct: true, feedback: "Yes! Beethoven wrote it." }
+            - { label: "Shepherd's Hey", feedback: "Close! Listen again: this one is by Beethoven." }
+            - { label: "March of the Metronomes", feedback: "Listen again: this one is by Beethoven." }
+      - key: fall-concert
+        events: [fall-concert-sequim, fall-concert-pa]
+        when: "Nov 9 & 13, 2026"
+        title: "Your First Concert!"
+        story: "Beginners played their first concerts in Sequim and Port Angeles. In Sequim, Beginners and Intermediates played Boil 'Em Cabbage Down together. In Port Angeles they played Hot Cross Buns, Au Clair de la Lune and Merrily We Roll Along."
+        todo: "Sequim Nov 9 (Beginners and Intermediates together): what was the second piece? It wasn't announced on the video. PA pieces are confirmed by the video."
+        keepsake: bouquet
+        activity:
+          kind: quiz
+          question: "Another group is playing. What does a great audience do?"
+          choices:
+            - { label: "Listen quietly, then clap", correct: true, feedback: "Bravo! Musicians love a great audience." }
+            - { label: "Talk to a friend", feedback: "Shh! Try again." }
+            - { label: "Play along", feedback: "Not this time! Try again." }
+      - key: holiday-session
+        events: [holiday-session]
+        when: "Dec 2, 9 & 16, 2026"
+        title: "Holiday Session"
+        story: "In the Beginner Holiday Session, Beginners played easy holiday music once a week and got more practice reading music."
+        todo: "Which pieces did the Beginner Holiday Session play?"
+        keepsake: ornament
+        activity:
+          kind: listen
+          tune: jingle
+          question: "Which holiday song is this?"
+          choices:
+            - { label: "Jingle Bells", correct: true, feedback: "Yes! Dashing through the snow…" }
+            - { label: "Twinkle, Twinkle", feedback: "Listen again: do you hear sleigh bells?" }
+            - { label: "Ode to Joy", feedback: "Listen again: do you hear sleigh bells?" }
+      - key: sneak-peek
+        when: "Coming up · Feb 27, 2027"
+        title: "Count In for the Family Concert"
+        story: "At the 2027 Family Concert, you'll play with the Sequim Community Orchestra. Pieces in 3/4 count ONE-two-three."
+        upcoming: true
+        keepsake: metronome
+        activity: { kind: count_in, beats_per_measure: 3, measures: 4, tempo: 96 }
+
+  intermediate:
+    name: "Intermediate Strings"
+    favorites: ["A Trumpeter's Lullaby", "Walking Basses", "William Tell Overture", "Spring", "Jasmine Flower", "Billy Boy", "Carnival of Venice", "A Touch of Blue", "Boil 'Em Cabbage Down"]  # pieces they played; add Sequim's second fall piece once known
+    picker: "Intermediate Strings"
+    stops:
+      - key: family-concert
+        events: [family-concert]
+        when: "Feb 14, 2026"
+        title: "Side by Side with the SCO"
+        story: "At the 2026 Family Concert, Intermediate Strings played A Trumpeter's Lullaby by Leroy Anderson with the grown-up orchestra."
+        keepsake: trumpet
+        activity:
+          kind: quiz
+          question: "Which instrument had the solo in A Trumpeter's Lullaby?"
+          choices:
+            - { label: "Trumpet", correct: true, feedback: "Yes! Nancy Nechodom played the solo." }
+            - { label: "French horn", feedback: "Hint: it's in the title." }
+            - { label: "Flute", feedback: "Hint: it's in the title." }
+      - key: end-of-year-concert
+        events: [end-of-year-concert]
+        when: "May 18, 2026"
+        title: "Who Wrote It?"
+        story: "Sequim Intermediates played Walking Basses, the William Tell Overture and Spring."
+        keepsake: bust
+        activity:
+          kind: match
+          pairs:
+            - { piece: "William Tell Overture", composer: "Rossini", tune: tell }
+            - { piece: "Spring", composer: "Vivaldi", tune: spring }
+            - { piece: "Walking Basses", composer: "Merle Isaac" }
+          extra: ["J. S. Bach"]
+      - key: fall-concert
+        events: [fall-concert-sequim, fall-concert-pa]
+        when: "Nov 9 & 13, 2026"
+        title: "Tune Up!"
+        story: "Intermediate Strings played the fall concerts in Sequim and Port Angeles. In Sequim, Intermediates and Beginners played Boil 'Em Cabbage Down together. In Port Angeles they played Jasmine Flower, Billy Boy, Carnival of Venice and A Touch of Blue."
+        todo: "Sequim Nov 9 (with the Beginners): what was the second piece? It wasn't announced on the video."
+        keepsake: rosin
+        activity:
+          kind: strings
+          question: "Which string is the highest?"
+          answer: 3
+      - key: holiday-session
+        events: [holiday-session]
+        when: "Nov 30 – Dec 18, 2026"
+        title: "Practice Like a Pro"
+        story: "In the Holiday Session, Intermediates joined the Youth Orchestra and the adults on Mondays at Swisher Hall."
+        keepsake: ornament
+        activity:
+          kind: checklist
+          pieces: ["In the Bleak Midwinter", "Christmas Medley"]
+          steps: ["Listened to the piece", "Practiced the hard part slowly", "Played it for my family"]
+      - key: sneak-peek
+        when: "Coming up · Feb 27, 2027"
+        title: "Count In for the Family Concert"
+        story: "Next: the 2027 Family Concert with the Sequim Community Orchestra. Pieces in 3/4 count ONE-two-three."
+        upcoming: true
+        keepsake: metronome
+        activity: { kind: count_in, beats_per_measure: 3, measures: 4, tempo: 96 }
+
+  youth-orchestra:
+    name: "Youth Orchestra"
+    favorites: ["A Trumpeter's Lullaby", "Walking Basses", "William Tell Overture", "Spring", "Roaches in the Pantry", "Fiddles on Fire", "English Ode", "Gaelic Castle"]  # pieces they played
+    picker: "Youth Orchestra"
+    stops:
+      - key: family-concert
+        events: [family-concert]
+        when: "Feb 14, 2026"
+        title: "Side by Side with the SCO"
+        story: "At the 2026 Family Concert, our most experienced players played A Trumpeter's Lullaby by Leroy Anderson with the Sequim Community Orchestra."
+        keepsake: trumpet
+        activity:
+          kind: quiz
+          question: "Which instrument had the solo in A Trumpeter's Lullaby?"
+          choices:
+            - { label: "Trumpet", correct: true, feedback: "Yes! Nancy Nechodom played the solo." }
+            - { label: "French horn", feedback: "Hint: it's in the title." }
+            - { label: "Flute", feedback: "Hint: it's in the title." }
+      - key: end-of-year-concert
+        events: [end-of-year-concert]
+        when: "May 18, 2026"
+        title: "Who Wrote It?"
+        story: "At the End of Year Concert: Walking Basses, the William Tell Overture and Spring."
+        keepsake: bust
+        activity:
+          kind: match
+          pairs:
+            - { piece: "William Tell Overture", composer: "Rossini", tune: tell }
+            - { piece: "Spring", composer: "Vivaldi", tune: spring }
+            - { piece: "Walking Basses", composer: "Merle Isaac" }
+          extra: ["J. S. Bach"]
+      - key: fall-concert
+        events: [fall-concert-sequim, fall-concert-pa]
+        when: "Nov 9 & 13, 2026"
+        title: "Your First Youth Orchestra Concert"
+        story: "The new Youth Orchestra played its first concerts: Roaches in the Pantry and Fiddles on Fire in Sequim, and English Ode and Gaelic Castle in Port Angeles."
+        keepsake: campfire
+        activity:
+          kind: quiz
+          question: "In an orchestra, where do the first violins usually sit?"
+          choices:
+            - { label: "On the conductor's left, at the front", correct: true, feedback: "Yes! The concertmaster sits closest to the audience." }
+            - { label: "In the back row", feedback: "That's often where the basses and percussion are. Try again." }
+            - { label: "Behind the cellos", feedback: "Try again: they're up front." }
+      - key: holiday-session
+        events: [holiday-session]
+        when: "Nov 30 – Dec 18, 2026"
+        title: "Practice Like a Pro"
+        story: "In the Holiday Session, the Youth Orchestra played with the Intermediates and adults on Mondays at Swisher Hall."
+        keepsake: ornament
+        activity:
+          kind: checklist
+          pieces: ["In the Bleak Midwinter", "Christmas Medley"]
+          steps: ["Listened to the piece", "Practiced the hard part slowly", "Played it for my family"]
+      - key: sneak-peek
+        when: "Coming up · Feb 27, 2027"
+        title: "Count In for the Family Concert"
+        story: "Next: the 2027 Family Concert with the Sequim Community Orchestra. Pieces in 3/4 count ONE-two-three."
+        upcoming: true
+        keepsake: metronome
+        activity: { kind: count_in, beats_per_measure: 3, measures: 4, tempo: 96 }
+
+  viola-lab: { same_as: adult-strings }
+  adult-strings:
+    name: "Adult Strings"
+    favorites: ["Mayo Morrins", "Playing with the orchestra"]  # pieces they played; add the fall pieces once known
+    picker: "Adult Strings, Violin Lab and Viola Lab"
+    stops:
+      - key: family-concert
+        events: [family-concert]
+        when: "Feb 14, 2026"
+        title: "Grown-ups on Stage"
+        story: "Adult Strings played at the 2026 Family Concert, alongside the Sprouts and the Sequim Community Orchestra."
+        todo: "What did Adult Strings play on Feb 14? (not in the program)"
+        keepsake: ticket
+        activity:
+          kind: quiz
+          question: "Who directed Adult Strings and the Sprouts at the Family Concert?"
+          choices:
+            - { label: "Christine Faught", correct: true, feedback: "Yes! Christine teaches the Sprouts and the adult labs." }
+            - { label: "Leroy Anderson", feedback: "He wrote A Trumpeter's Lullaby! Try again." }
+            - { label: "Vivaldi", feedback: "Not this century! Try again." }
+      - key: end-of-year-concert
+        events: [end-of-year-concert]
+        when: "May 18, 2026"
+        title: "Violin Lab's Tune"
+        story: "Violin Lab played Mayo Morrins, arranged by Helen Butterworth, at the End of Year Concert."
+        keepsake: instrument
+        activity:
+          kind: strings
+          question: "Which string is the highest?"
+          answer: 3
+      - key: holiday-session
+        events: [holiday-session]
+        when: "Nov 30 – Dec 18, 2026"
+        title: "Practice Like a Pro"
+        story: "Continuing adults joined the Youth Orchestra and Intermediates for the Holiday Session."
+        todo: "Which adults played in the Holiday Session, and is Viola Lab a separate group?"
+        keepsake: ornament
+        activity:
+          kind: checklist
+          pieces: ["In the Bleak Midwinter", "Christmas Medley"]
+          steps: ["Listened to the piece", "Practiced the hard part slowly", "Played it with the group"]
+      - key: sneak-peek
+        when: "Coming up · Feb 27, 2027"
+        title: "Count In for the Family Concert"
+        story: "Next: the 2027 Family Concert with the Sequim Community Orchestra. Pieces in 3/4 count ONE-two-three."
+        upcoming: true
+        keepsake: metronome
+        activity: { kind: count_in, beats_per_measure: 3, measures: 4, tempo: 96 }
+
+  # Sprouts who moved up to Beginners during the year (roster finds them from their classes). Their stops
+  # are other groups' stops (`from: group/stop`), with anything written beside `from` used instead.
+  sprouts-to-beginners-fall:
+    name: "Sprouts → Beginners"
+    picker_hidden: true  # families get here by their link only
+    favorites: ["Twinkle 'taka taka stop stop'", "Up Like a Rocket", "The Stuffy Song", "Moving up to Beginners", "My first open strings"]
+    stops:
+      - from: suzuki-sprouts/family-concert
+      - from: suzuki-sprouts/end-of-year-concert
+      - from: beginners/first-classes
+        title: "Moving Up to Beginners!"
+        story: "This fall you moved up from Sprouts to Beginners: a new class, a new book (Strictly Strings Book 1), and reading music."
+      - from: beginners/fall-concert
+      - from: beginners/holiday-session
+      - from: beginners/sneak-peek
+  sprouts-to-beginners-holiday:
+    name: "Sprouts → Beginners"
+    picker_hidden: true
+    favorites: ["Twinkle 'taka taka stop stop'", "Up Like a Rocket", "The Stuffy Song", "Moving up to Beginners", "Jingle Bells"]
+    stops:
+      - from: suzuki-sprouts/family-concert
+      - from: suzuki-sprouts/end-of-year-concert
+      - from: suzuki-sprouts/fall-concert
+      - from: beginners/holiday-session
+        title: "Moving Up to Beginners!"
+        story: "For the Holiday Session you moved up from Sprouts to Beginners, playing holiday music and reading music with your new class."
+      - from: beginners/sneak-peek

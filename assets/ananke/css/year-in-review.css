@@ -1,0 +1,227 @@
+/*
+  The year-in-review game at /game/ (layouts/year-in-review.html, drawn by assets/js/year-in-review.js).
+  A winter night under the northern lights: deep blue sky, aurora glows, stars and falling snow, frosted
+  glass panels and warm gold light. Its own palette (Case, Dec 13, 2026: "toss our usual branding colors
+  other than to reference them"); the gold buttons are the brand's Golden Sun, lit up.
+  Contrast (WCAG AA): ice text on the night sky 15:1; frost-gold text on it 12:1; gold-ink on the gold
+  buttons 7:1; night ink on aurora teal 9:1. Glass panels only lighten the sky a little (still 12:1+).
+*/
+.yir-page {
+  /* the night */
+  --yir-night: #0a1633;
+  --yir-night-deep: #050b1f;
+  --yir-ice: #eef6ff;                 /* body text */
+  --yir-frost-gold: #ffdf9e;          /* small accent text: kickers, dates, feedback */
+  /* the northern lights (glows and the "right answer" color) */
+  --yir-aurora-teal: #4fe3c1;
+  --yir-aurora-violet: #9b8cff;
+  --yir-aurora-rose: #ff9ccf;
+  --yir-teal-ink: #05201c;            /* text on aurora teal */
+  /* warm light: the brand's Golden Sun, brighter at the top for a lantern glow */
+  --yir-gold-hi: #fff0c2;
+  --yir-gold: var(--brand-gold);
+  --yir-gold-ink: var(--brand-gold-ink);
+  /* frosted glass */
+  --yir-glass: rgba(255, 255, 255, 0.07);
+  --yir-glass-strong: rgba(255, 255, 255, 0.12);
+  --yir-glass-line: rgba(255, 255, 255, 0.22);
+  --yir-glow-gold: 0 0 1.2rem rgba(255, 214, 120, 0.45);
+  --yir-glow-teal: 0 0 1.2rem rgba(79, 227, 193, 0.4);
+
+  position: relative;
+  overflow: hidden;
+  color: var(--yir-ice);
+  padding: 2rem 1rem 4rem;
+  background:
+    radial-gradient(60rem 22rem at 15% -4rem, rgba(79, 227, 193, 0.28), transparent 70%),
+    radial-gradient(50rem 20rem at 85% -2rem, rgba(155, 140, 255, 0.26), transparent 70%),
+    radial-gradient(40rem 18rem at 50% 2rem, rgba(255, 156, 207, 0.12), transparent 70%),
+    linear-gradient(to bottom, var(--yir-night) 0%, var(--yir-night-deep) 100%);
+}
+/* stars (fixed in the sky) and snow (drifting down), drawn behind the game */
+.yir-page::before, .yir-page::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.yir-page::before {
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, white, transparent), radial-gradient(1px 1px at 37% 8%, white, transparent),
+    radial-gradient(1.5px 1.5px at 64% 14%, white, transparent), radial-gradient(1px 1px at 82% 26%, white, transparent),
+    radial-gradient(1px 1px at 91% 6%, white, transparent), radial-gradient(1.5px 1.5px at 23% 34%, white, transparent),
+    radial-gradient(1px 1px at 52% 30%, white, transparent), radial-gradient(1px 1px at 72% 40%, white, transparent);
+  animation: yir-twinkle 4s ease-in-out infinite alternate;
+}
+.yir-page::after {
+  background-image: radial-gradient(white 1.2px, transparent 1.8px), radial-gradient(rgba(255, 255, 255, 0.7) 1px, transparent 1.5px);
+  background-size: 9rem 9rem, 5.5rem 5.5rem;
+  background-position: 0 0, 2.5rem 3rem;
+  opacity: 0.55;
+  animation: yir-fall 28s linear infinite;
+}
+@keyframes yir-twinkle { from { opacity: 0.55; } to { opacity: 1; } }
+@keyframes yir-fall { to { background-position: 1.5rem 36rem, 4rem 27.5rem; } }
+
+.yir { position: relative; z-index: 1; max-width: 40rem; margin: 0 auto; }
+.yir h1, .yir h2 { color: var(--yir-ice); }
+.yir-title {
+  font-size: 2.5rem; line-height: 1.05; margin: 0.2rem 0 0.7rem; letter-spacing: 0.01em;
+  text-shadow: 0 0 1.4rem rgba(155, 140, 255, 0.55), 0 0 0.3rem rgba(255, 255, 255, 0.35);
+}
+.yir-title:focus { outline: none; }
+.yir-subtitle { font-size: 1.4rem; margin: 1.2rem 0 0.6rem; }
+.yir-kicker { color: var(--yir-frost-gold); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.8rem; margin: 0; }
+.yir-kicker::before { content: "✦ "; color: var(--yir-aurora-teal); }
+.yir-lede { font-size: 1.1rem; line-height: 1.55; margin: 0 0 1rem; }
+.yir-label { font-weight: 700; margin: 1.2rem 0 0.5rem; display: block; }
+.yir-note { font-size: 0.95rem; line-height: 1.5; color: var(--yir-frost-gold); }
+.yir-msg { background: var(--yir-gold-hi); color: var(--yir-gold-ink); border-radius: 0.8rem; padding: 0.6rem 0.9rem; font-weight: 700; }
+.yir-feedback { min-height: 1.5em; font-weight: 700; color: var(--yir-frost-gold); font-size: 1.1rem; }
+.yir-progress { font-weight: 700; color: var(--yir-frost-gold); }
+
+/* buttons: warm lantern gold, at least 44px tall for small fingers */
+.yir button, .yir input { font: inherit; }
+.yir button:focus-visible, .yir input:focus-visible { outline: 3px solid var(--yir-aurora-teal); outline-offset: 3px; }
+.yir-button, .yir-pad {
+  min-height: 3rem; padding: 0.5rem 1.5rem; border: none; border-radius: 1.5rem; cursor: pointer;
+  background: linear-gradient(to bottom, var(--yir-gold-hi), var(--yir-gold));
+  color: var(--yir-gold-ink); font-weight: 700; font-size: 1.05rem;
+  box-shadow: var(--yir-glow-gold), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: transform 0.12s, box-shadow 0.2s;
+}
+.yir-button:hover, .yir-pad:hover { transform: translateY(-1px); box-shadow: 0 0 1.8rem rgba(255, 214, 120, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
+.yir-button:disabled, .yir-pad:disabled { background: var(--yir-glass-strong); color: var(--yir-ice); box-shadow: none; opacity: 0.55; cursor: default; transform: none; }
+.yir-pad { min-width: 9rem; min-height: 4.5rem; font-size: 1.4rem; border-radius: 2.25rem; }
+.yir-link { background: none; border: none; color: var(--yir-frost-gold); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; padding: 0.6rem 0; min-height: 2.75rem; }
+.yir-play {
+  min-height: 3rem; padding: 0.5rem 1.2rem; border-radius: 1.5rem; cursor: pointer; font-weight: 700;
+  border: 1.5px solid var(--yir-aurora-teal); background: rgba(79, 227, 193, 0.1); color: var(--yir-ice); box-shadow: var(--yir-glow-teal);
+}
+.yir-play::before { content: "♪ "; color: var(--yir-aurora-teal); }
+.yir-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 1rem 0; }
+
+/* choices (quizzes) and chips (groups, composers, favorites): frosted glass */
+.yir-choices { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.6rem 0; }
+.yir-choice, .yir-chip {
+  min-height: 3rem; padding: 0.5rem 1.1rem; border-radius: 1rem; cursor: pointer; text-align: left; font-weight: 700;
+  background: var(--yir-glass-strong); color: var(--yir-ice); border: 1px solid var(--yir-glass-line);
+  backdrop-filter: blur(6px);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.yir-chip { border-radius: 1.5rem; }
+.yir-choice:hover:not(:disabled), .yir-chip:hover:not(:disabled) { border-color: var(--yir-frost-gold); }
+.yir-choice[aria-pressed="true"], .yir-chip[aria-pressed="true"] { border-color: var(--yir-frost-gold); box-shadow: var(--yir-glow-gold); }
+.yir-choice--right { background: var(--yir-aurora-teal); color: var(--yir-teal-ink); border-color: transparent; box-shadow: var(--yir-glow-teal); }
+.yir-choice--wrong { border-style: dashed; opacity: 0.6; }
+.yir-choice:disabled, .yir-chip:disabled { cursor: default; }
+.yir-chip:disabled { opacity: 0.45; }
+
+/* the start screen: groups first; typing a code is folded away */
+.yir-code-details { margin: 1.2rem 0; }
+.yir-code-details summary { cursor: pointer; font-weight: 700; color: var(--yir-frost-gold); min-height: 2.75rem; display: flex; align-items: center; }
+.yir-code-row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.yir-input {
+  flex: 1 1 12rem; min-height: 3.2rem; padding: 0.4rem 1rem; border-radius: 1rem;
+  border: 1.5px solid var(--yir-glass-line); background: var(--yir-glass-strong); color: var(--yir-ice);
+  font-size: 1.35rem; letter-spacing: 0.12em; text-transform: uppercase;
+}
+.yir-input--words { display: block; width: 100%; max-width: 24rem; box-sizing: border-box; text-transform: none; letter-spacing: normal; font-family: inherit; font-size: 1.1rem; }
+.yir-input::placeholder { color: rgba(238, 246, 255, 0.6); letter-spacing: 0.04em; }
+.yir-groups { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+/* your year: a row of windows, glowing gold once lit */
+.yir-stops { list-style: none; padding: 0; margin: 1.2rem 0; display: grid; gap: 0.8rem; }
+.yir-window {
+  width: 100%; display: flex; align-items: center; gap: 1rem; padding: 0.9rem 1.1rem; text-align: left; cursor: pointer;
+  background: var(--yir-glass); color: var(--yir-ice); border: 1px solid var(--yir-glass-line); border-radius: 1.2rem;
+  backdrop-filter: blur(6px);
+  transition: transform 0.15s, border-color 0.15s;
+}
+.yir-window:hover { transform: translateY(-2px); border-color: var(--yir-frost-gold); }
+.yir-window--lit {
+  border-color: rgba(255, 223, 158, 0.7);
+  background: linear-gradient(to right, rgba(255, 214, 120, 0.16), var(--yir-glass));
+  box-shadow: var(--yir-glow-gold);
+}
+.yir-window__icon {
+  font-size: 1.9rem; width: 3rem; height: 3rem; flex: none; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: rgba(255, 255, 255, 0.08); text-shadow: 0 0 0.6rem rgba(255, 255, 255, 0.7);
+}
+.yir-window__icon canvas { width: 44px; height: 44px; }
+.yir-window--lit .yir-window__icon { background: radial-gradient(circle, rgba(255, 240, 194, 0.55), transparent 70%); }
+.yir-window__text { display: flex; flex-direction: column; gap: 0.15rem; flex: 1; }
+.yir-window__when { color: var(--yir-frost-gold); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.yir-window__title { font-size: 1.15rem; font-weight: 700; }
+.yir-window__state { font-size: 0.9rem; font-weight: 700; color: var(--yir-frost-gold); }
+
+.yir-badge {
+  display: inline-block; align-self: flex-start; margin: 0.3rem 0; padding: 0.1rem 0.7rem; border-radius: 1rem;
+  font-size: 0.78rem; font-weight: 700; border: 1px solid var(--yir-glass-line); background: var(--yir-glass);
+}
+.yir-badge--played { background: linear-gradient(to bottom, var(--yir-gold-hi), var(--yir-gold)); color: var(--yir-gold-ink); border-color: transparent; }
+.yir-badge--played::before { content: "★ "; }
+.yir-badge--soon { border-color: var(--yir-aurora-teal); color: var(--yir-ice); }
+
+/* a stop's activity, on frosted glass */
+.yir-activity {
+  margin: 1rem 0; padding: 1.1rem; border-radius: 1.3rem;
+  background: var(--yir-glass); border: 1px solid var(--yir-glass-line); backdrop-filter: blur(8px);
+}
+.yir-keepsake { display: flex; align-items: center; gap: 0.75rem; font-size: 1.2rem; font-weight: 700; }
+.yir-keepsake__icon { flex: none; }
+.yir-keepsake__icon { display: inline-block; font-size: 2.4rem; vertical-align: middle; filter: drop-shadow(0 0 0.6rem rgba(255, 223, 158, 0.8)); animation: yir-pop 0.6s ease-out; }
+.yir-keepsake__icon canvas { display: block; width: 64px; height: 64px; }
+@keyframes yir-pop { 0% { transform: scale(0.3) rotate(-20deg); opacity: 0; } 70% { transform: scale(1.25) rotate(6deg); opacity: 1; } 100% { transform: scale(1); } }
+.yir-then { font-style: italic; }
+
+.yir-snowmen { display: grid; grid-template-columns: repeat(6, 1fr); align-items: end; gap: 0.3rem; margin: 1rem 0; }
+.yir-snowman { display: flex; flex-direction: column; align-items: center; font-weight: 700; opacity: 0.35; filter: grayscale(0.6); transition: opacity 0.15s, transform 0.15s, filter 0.15s; }
+.yir-snowman__face { font-size: 2rem; line-height: 1; }
+.yir-snowman--short .yir-snowman__face { font-size: 1.6rem; }
+.yir-snowman--long .yir-snowman__face { font-size: 3.4rem; }
+.yir-snowman--awake { opacity: 1; filter: drop-shadow(0 0 0.5rem rgba(79, 227, 193, 0.8)); transform: translateY(-0.35rem); }
+
+.yir-strings { display: flex; gap: 0.6rem; margin: 0.6rem 0; }
+.yir-string {
+  flex: 1; min-height: 6.5rem; cursor: pointer; border-radius: 1rem; font-size: 1.4rem; font-weight: 700;
+  background: linear-gradient(to right, transparent 48%, var(--yir-frost-gold) 48%, var(--yir-frost-gold) 52%, transparent 52%), var(--yir-glass);
+  color: var(--yir-ice); border: 1px solid var(--yir-glass-line);
+  display: flex; align-items: flex-end; justify-content: center; padding: 0 0 0.45rem;
+}
+.yir-string:active { box-shadow: var(--yir-glow-gold); }
+/* the note name sits on a night-colored tag so the golden string line doesn't run through it */
+.yir-string__name { background: var(--yir-night); border-radius: 0.45rem; padding: 0 0.45rem; }
+
+.yir-match { display: grid; gap: 0.5rem; margin-bottom: 0.8rem; }
+.yir-match__row { display: flex; gap: 0.5rem; align-items: center; }
+.yir-match__row .yir-choice { flex: 1; }
+
+.yir-checklist { border: 1px solid var(--yir-glass-line); border-radius: 1rem; margin: 0 0 0.8rem; padding: 0.6rem 0.9rem; }
+.yir-checklist legend { font-weight: 700; padding: 0 0.4rem; color: var(--yir-frost-gold); }
+.yir-check { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; }
+.yir-check input { width: 1.4rem; height: 1.4rem; flex: none; accent-color: var(--yir-aurora-teal); }
+
+.yir-count { font-size: 4rem; font-weight: 700; text-align: center; min-height: 4.8rem; margin: 0; color: var(--yir-frost-gold); text-shadow: var(--yir-glow-gold); }
+
+/* the snow globe: keepsakes in a glass ball under falling snow, on a golden base */
+.yir-card {
+  text-align: center; padding: 1.2rem; border-radius: 1.5rem;
+  background: radial-gradient(circle at 50% 30%, rgba(155, 140, 255, 0.18), transparent 70%), var(--yir-glass);
+  border: 1px solid var(--yir-glass-line);
+}
+/* the globe itself is drawn by assets/js/snow-globe.js */
+.yir-globe-canvas { display: block; width: 100%; max-width: 18rem; /* same as min(18rem, 100%), which the deploy's LibSass cannot read */ aspect-ratio: 1 / 1.13; margin: 1rem auto; }
+.yir-shared:not(:empty) { margin: 1rem 0; text-align: center; }
+.yir-shared__img { display: block; width: 100%; max-width: 24rem; margin: 0 auto 0.5rem; border-radius: 1rem; border: 1px solid var(--yir-glass-line); }
+.yir-card__fav { font-size: 1.15rem; font-weight: 700; }
+
+/* still, for anyone whose device asks for less motion */
+@media (prefers-reduced-motion: reduce) {
+  .yir-page::before, .yir-page::after, .yir-keepsake__icon { animation: none; }
+  .yir-snowman, .yir-window, .yir-button, .yir-pad { transition: none; }
+}
+
+/* printing the globe card: just the card, on white (scoped with :has() so other pages print as before) */
+@media print {
+  .yir-page { background: white; color: black; padding: 0; }
+  .yir-page::before, .yir-page::after { display: none; }
+  .yir-page .yir-end > :not(.yir-card), body:has(.yir-page) > header, body:has(.yir-page) > footer { display: none !important; }
+  .yir-card { background: none; border: 2px solid black; }
+  .yir h1, .yir-kicker, .yir-progress, .yir-note, .yir-card__fav { color: black; text-shadow: none; }
+}

@@ -1,0 +1,27 @@
+{{- /*
+  Returns data/year-in-review.yaml as the game page may publish it: the same data, minus each stop's
+  `todo:` note. Todos are questions for us (which pieces a group played, who took part), and the
+  layout writes this data into the page source as JSON, where anyone could read them.
+  Takes: the year-in-review data (site.Data's "year-in-review"). Prints nothing.
+*/ -}}
+{{- $privateStopKey := "todo" }}
+{{- $publicTracks := dict }}
+{{- range $trackKey, $track := .tracks }}
+  {{- /* a track that only says `same_as:` another has no stops of its own: publish it unchanged */}}
+  {{- $publicTrack := $track }}
+  {{- with $track.stops }}
+    {{- $publicStops := slice }}
+    {{- range $stop := . }}
+      {{- $publicStop := dict }}
+      {{- range $field, $value := $stop }}
+        {{- if ne $field $privateStopKey }}
+          {{- $publicStop = merge $publicStop (dict $field $value) }}
+        {{- end }}
+      {{- end }}
+      {{- $publicStops = $publicStops | append $publicStop }}
+    {{- end }}
+    {{- $publicTrack = merge $track (dict "stops" $publicStops) }}
+  {{- end }}
+  {{- $publicTracks = merge $publicTracks (dict $trackKey $publicTrack) }}
+{{- end }}
+{{- return merge . (dict "tracks" $publicTracks) }}
