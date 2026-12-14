@@ -30,6 +30,12 @@ labels:
   code_bad: "We couldn't read that code."
   code_old: "That link is for another year's game."
   change_player: "Not you? Start over"
+  play_again: "Play again"
+  play_again_confirm: "Play again from the start? This clears your lit windows, checklist ticks, favorite and globe name on this device."
+  play_bit: "Play a bit of {piece}"
+  watch: "Watch ▶"
+  video_title: "{piece} by {composer}, on YouTube"
+  favorite_picked: "{piece}! Great choice."
   map_title: "Your year"
   map_intro: "Tap a window to open it. Play together: grown-ups read, musicians answer and play."
   you_played: "You played!"
@@ -80,12 +86,15 @@ labels:
   right_on: "Right on beat ONE!"
 
 # The year's events, as roster numbers them. `bit` is the code's bit for "took part in this".
+# Keep them in date order: a student's first concert here counts as when they joined, and stops about
+# concerts before it are hidden from them. `optional: true` events (the Holiday Session) are hidden from a
+# student whose code doesn't include them.
 events:
   - { key: family-concert, bit: 0, name: "SCO Family Concert", date: "Feb 14, 2026" }
   - { key: end-of-year-concert, bit: 1, name: "PCYO End of Year Concert", date: "May 18, 2026" }
   - { key: fall-concert-sequim, bit: 2, name: "Fall Concert in Sequim", date: "Nov 9, 2026" }
   - { key: fall-concert-pa, bit: 3, name: "Fall Concert in Port Angeles", date: "Nov 13, 2026" }
-  - { key: holiday-session, bit: 4, name: "Holiday Session", date: "Nov 30 – Dec 18, 2026" }
+  - { key: holiday-session, bit: 4, name: "Holiday Session", date: "Nov 30 – Dec 18, 2026", optional: true }
 
 instruments:
   violin: { name: "Violin", strings: [G3, D4, A4, E5] }
@@ -94,9 +103,9 @@ instruments:
   bass: { name: "Bass", strings: [E1, A1, D2, G2] }
 
 # Tunes the game plays (all public domain): notes with lengths in beats, at `tempo` beats a minute.
-tunes:
-  twinkle: { name: "Twinkle, Twinkle, Little Star", tempo: 100, notes: "A4:1 A4:1 E5:1 E5:1 F#5:1 F#5:1 E5:2 D5:1 D5:1 C#5:1 C#5:1 B4:1 B4:1 A4:2" }
-  taka: { name: "Taka taka stop stop", tempo: 90, notes: "A4:.25 A4:.25 A4:.25 A4:.25 A4:.5 A4:.5 E5:.25 E5:.25 E5:.25 E5:.25 E5:.5 E5:.5" }
+tunes:  # `clip:` a short recording of our students (static/media, random names, not in the sitemap); `notes:` are played when there's no clip or it can't load
+  twinkle: { recorded: "Suzuki Sprouts at the Nov 9 fall concert in Sequim (video 07, 0:11-0:27)", clip: "/media/ad7efb1f3c4168d5ede33d05.mp3", name: "Twinkle, Twinkle, Little Star", tempo: 100, notes: "A4:1 A4:1 E5:1 E5:1 F#5:1 F#5:1 E5:2 D5:1 D5:1 C#5:1 C#5:1 B4:1 B4:1 A4:2" }
+  taka: { recorded: "Suzuki Sprouts at the Nov 9 fall concert in Sequim (video 03, 0:05-0:12)", clip: "/media/0a04bf79429a7ef589e11e02.mp3", name: "Taka taka stop stop", tempo: 90, notes: "A4:.25 A4:.25 A4:.25 A4:.25 A4:.5 A4:.5 E5:.25 E5:.25 E5:.25 E5:.25 E5:.5 E5:.5" }
   ode: { name: "Ode to Joy", tempo: 110, notes: "F#4:1 F#4:1 G4:1 A4:1 A4:1 G4:1 F#4:1 E4:1 D4:1 D4:1 E4:1 F#4:1 F#4:1.5 E4:.5 E4:2" }
   jingle: { name: "Jingle Bells", tempo: 140, notes: "B4:1 B4:1 B4:2 B4:1 B4:1 B4:2 B4:1 D5:1 G4:1.5 A4:.5 B4:4" }
   tell: { name: "Billy Tell Overture", tempo: 120, notes: "G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 C5:.5 D5:.5 E5:1" }
@@ -190,18 +199,17 @@ tracks:
         story: "In Classical Play you pretended, moved and danced with scarves to music by Mozart, Rossini, Tchaikovsky and Bizet."
         keepsake: scarf
         activity:
-          kind: listen
-          tune: tell
-          question: "You danced to this one! Which piece is it?"
+          kind: favorite  # no wrong answers; each piece's YouTube video shown open (official label uploads)
+          question: "You danced with scarves to these songs! Which one is your favorite?"
+          videos_open: true
           choices:
-            - { label: "William Tell Overture", correct: true, feedback: "Yes! Rossini wrote it. Gallop, gallop!" }
-            - { label: "Swan Lake", feedback: "Listen again: does it sound like galloping horses?" }
-            - { label: "Twinkle, Twinkle", feedback: "Listen again: does it sound like galloping horses?" }
+            - { label: "William Tell Overture", composer: "Rossini", video: "_tJQyuR5BFM" }  # Finale · St. Mark's Philharmonic Orchestra
+            - { label: "Swan Lake", composer: "Tchaikovsky", video: "6R8niFvo4wk" }  # Act 2 No. 10 Scène · London Symphony Orchestra
+            - { label: "Carmen", composer: "Bizet", video: "o1EuDkmTPKQ" }  # Suite No. 2: Habanera · London Symphony Orchestra, Sir Neville Marriner
       - key: holiday-session
         when: "Dec 4, 11 & 18, 2026"
         title: "Holiday Sound Sprouts"
-        story: "In the Holiday Session you sang Deck the Halls, Jingle Bells and Jingle Jingle Little Bell, chanted a snowman rhyme and moved to music from the Nutcracker."
-        todo: "Check the snowman chant's title (Five Little Snowmen?): the class page shows it only as a picture."
+        story: "In the Holiday Session you sang Deck the Halls, Jingle Bells and Jingle Jingle Little Bell, chanted Five Little Snowmen and moved to music from the Nutcracker."
         keepsake: bell
         activity:
           kind: listen
@@ -210,7 +218,7 @@ tracks:
           choices:
             - { label: "🔔 Jingle Bells", correct: true, feedback: "Yes! Dashing through the snow…" }
             - { label: "🎄 Deck the Halls", feedback: "Listen again: do you hear sleigh bells?" }
-            - { label: "⛄ The snowman chant", feedback: "Listen again: do you hear sleigh bells?" }
+            - { label: "⛄ Five Little Snowmen", feedback: "That one's a chant! Listen again: do you hear sleigh bells?" }
       - key: next-term
         when: "Coming up · January 2027"
         title: "Instruments: Session 2"
@@ -218,15 +226,16 @@ tracks:
         upcoming: true
         keepsake: drum
         activity:
-          kind: quiz
-          question: "Which song is coming up next term?"
+          kind: quiz  # just for fun: both answers are right
+          video: "it1HFGlIwmM"  # I've Been Working On The Railroad with Miss Nina (Music & Movement for Preschool), YouTube
+          video_title: "I've Been Working on the Railroad, sung by Miss Nina, on YouTube"
+          question: "Are trains your little one's favorite, or their very very favorite?"
           choices:
-            - { label: "🚂 I've Been Working on the Railroad", correct: true, feedback: "Yes! All aboard for next term." }
-            - { label: "👋 The Hello Song", feedback: "That one is every term! Try again." }
-            - { label: "🔔 Jingle Bells", feedback: "That was the Holiday Session's. Try again." }
+            - { label: "🚂 Favorite!", correct: true, feedback: "All aboard! Next term you'll sing I've Been Working on the Railroad." }
+            - { label: "🚂🚃🚃 Very very favorite!", correct: true, feedback: "Choo choo! Next term you'll sing I've Been Working on the Railroad." }
   suzuki-sprouts:
     name: "Suzuki Sprouts"
-    favorites: ["Twinkle 'taka taka stop stop'", "Taka taka stop stop on E", "Up Like a Rocket", "The Stuffy Song", "The Rest Position Song", "Jingle Bells"]  # pieces they played
+    favorites: ["Twinkle 'taka taka stop stop'", "Taka taka stop stop on E", "Up Like a Rocket", "The Stuffy Song", "The Rest Position Song", "The Ant Song", "Dancing with scarves", "Jingle Bells"]  # pieces they played
     picker: "Suzuki Sprouts"
     stops:
       - key: family-concert
@@ -256,6 +265,8 @@ tracks:
           beats: [.25, .25, .25, .25, .5, .5]
           tap_note: A4  # each tap's pitch: all on A, the "stop stop" too
           then: "Violinists: now try it on your E string, with the bow. Everyone else: clap it! Grown-ups clap along."
+      - from: sound-sprouts/ant-song  # the same stop as Sound Sprouts'
+      - from: sound-sprouts/classical-play
       - key: fall-concert
         events: [fall-concert-sequim]  # Sequim only: no Port Angeles Suzuki Sprouts class in fall, and Sound Sprouts don't play concerts
         when: "Nov 9, 2026"
@@ -602,6 +613,8 @@ tracks:
     stops:
       - from: suzuki-sprouts/family-concert
       - from: suzuki-sprouts/end-of-year-concert
+      - from: sound-sprouts/ant-song  # as Suzuki Sprouts in the fall
+      - from: sound-sprouts/classical-play
       - from: suzuki-sprouts/fall-concert
       - from: beginners/holiday-session
         title: "Moving Up to Beginners!"

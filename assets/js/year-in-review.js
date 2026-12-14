@@ -106,8 +106,23 @@
     osc.start(at); osc.stop(at + seconds + 0.02);
   }
   function click(at, accent) { tone(accent ? 1760 : 1175, at, 0.06, accent ? 0.3 : 0.18); }
-  // play a tune from data/year-in-review.yaml; calls done() when it ends
+  // play a tune from data/year-in-review.yaml: its `clip:` (a short recording of our students) when it has one,
+  // else its typed `notes:`, which are also the fallback if the clip can't load or play; calls done() at the end
   function playTune(key, done, limit) {
+    var t = D.tunes[key];
+    if (t && t.clip && !limit) {
+      var clip = new Audio(t.clip), finished = false;
+      var finish = function () { if (!finished) { finished = true; if (done) done(); } };
+      var fallBack = function () { if (!finished) { finished = true; playNotes(key, done, limit); } };
+      clip.addEventListener("ended", finish);
+      clip.addEventListener("error", fallBack);
+      var playing = clip.play();
+      if (playing && playing.catch) playing.catch(fallBack);
+      return;
+    }
+    playNotes(key, done, limit);
+  }
+  function playNotes(key, done, limit) { // the typed notes, played by the browser
     var t = D.tunes[key], a = ctx();
     if (!t || !a) { if (done) done(); return; }
     var beat = 60 / t.tempo, at = a.currentTime + 0.08;
@@ -137,6 +152,20 @@
     return b;
   }
 
+  // a "Watch ▶" button that loads a YouTube video into `slot` only when tapped (youtube-nocookie.com: nothing from
+  // YouTube loads before the tap), then steps aside
+  function watchButton(videoId, title, slot) {
+    return h("button", { type: "button", class: "yir-link yir-fav__watch", onclick: function (e) {
+      slot.appendChild(videoFrame(videoId, title));
+      e.currentTarget.remove();
+    } }, L.watch);
+  }
+  function videoFrame(videoId, title) { // a YouTube video, from youtube-nocookie.com
+    return h("iframe", { class: "yir-fav__frame", title: title, allowfullscreen: "", loading: "lazy",
+      src: "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(videoId) + "?rel=0",
+      allow: "encrypted-media; picture-in-picture; fullscreen" });
+  }
+
   // ---------- who is playing ----------
 
   // what a keepsake is called: "A sleigh bell", or "Your cello" for the player's own instrument
@@ -158,12 +187,40 @@
     [item, own || {}].forEach(function (o) { for (var f in o) if (f !== "towns") out[f] = o[f]; });
     return out;
   }
-  function trackFor(player) { // the player's track, with their town's stories, activities and favorites
+  function trackFor(player) { // the player's track: their town's stories and favorites, without stops from before
+    // they joined or for optional sessions they didn't take part in
     var t = forTown(trackOf(player.track), player.town);
     var out = {};
     for (var f in t) out[f] = t[f];
-    out.stops = t.stops.map(function (s) { return forTown(s, player.town); });
+    var joined = firstConcert(player);
+    out.stops = t.stops.map(function (s) { return forTown(s, player.town); }).filter(function (s) {
+      return !beforeJoining(s, joined) && !skippedOptional(s, player);
+    });
     return out;
+  }
+  // where a student joined, as far as their code can tell: the place of their first concert in D.events (which
+  // lists the year's events in date order), or -1 when we can't tell (no code, or no concerts in it)
+  function firstConcert(player) {
+    if (!player.code) return -1;
+    for (var i = 0; i < D.events.length; i++) if (GC.tookPart(player, D.events[i].bit)) return i;
+    return -1;
+  }
+  function eventPlace(key) {
+    for (var i = 0; i < D.events.length; i++) if (D.events[i].key === key) return i;
+    return -1;
+  }
+  // a stop only about optional events (the Holiday Session) that the student's code says they didn't join
+  function skippedOptional(stop, player) {
+    if (!player.code || !stop.events || !stop.events.length) return false;
+    return stop.events.every(function (k) {
+      var e = D.events[eventPlace(k)];
+      return e && e.optional && !GC.tookPart(player, e.bit);
+    });
+  }
+  // a stop about concerts that all happened before the student's first one (stops with no concerts always stay)
+  function beforeJoining(stop, joined) {
+    if (joined < 0 || !stop.events || !stop.events.length) return false;
+    return stop.events.every(function (k) { var p = eventPlace(k); return p >= 0 && p < joined; });
   }
   function pickerTracks() { // one button per list of stops
     return Object.keys(D.tracks).filter(function (k) { return !D.tracks[k].same_as && !D.tracks[k].picker_hidden; });
@@ -255,6 +312,11 @@
       })),
       h("div", { class: "yir-actions" },
         h("button", { type: "button", class: "yir-button", onclick: function () { globeScreen(player); } }, L.globe_open),
+        // Play again: forget this player's saved progress (lit windows, ticks, favorite, plate name; asks first)
+        lit ? h("button", { type: "button", class: "yir-link", onclick: function () {
+          if (!window.confirm(L.play_again_confirm)) return;
+          forget(progressKey(player)); mapScreen(player);
+        } }, L.play_again) : null,
         h("button", { type: "button", class: "yir-link", onclick: function () { forget(PLAYER_KEY); startScreen(); } }, L.change_player))));
   }
 
@@ -379,8 +441,10 @@
 
   var ACTIVITIES = {
     quiz: function (a, player, done) {
-      var fb = feedback();
+      var fb = feedback(), videoSlot = h("div", { class: "yir-fav__video" });
       return h("div", { class: "yir-activity" },
+        a.video ? watchButton(a.video, a.video_title || L.watch, videoSlot) : null, // a video to watch first, if any
+        videoSlot,
         h("h2", { class: "yir-subtitle" }, a.question),
         h("div", { class: "yir-choices" }, a.choices.map(function (c) {
           return h("button", { type: "button", class: "yir-choice", onclick: function (e) {
@@ -393,6 +457,31 @@
             } else e.currentTarget.classList.add("yir-choice--wrong");
           } }, c.label);
         })),
+        fb);
+    },
+
+    // Pick your favorite: no wrong answers. Each piece is a choice, with a ♪ button for a bit of its tune if it has
+    // `tune:`, and its YouTube video: shown open when the activity says `videos_open: true`, else behind Watch ▶.
+    favorite: function (a, player, done) {
+      var fb = feedback();
+      var rows = a.choices.map(function (c) {
+        var videoSlot = h("div", { class: "yir-fav__video" }), watch = null;
+        var videoTitle = L.video_title.replace("{piece}", c.label).replace("{composer}", c.composer || "");
+        if (c.video && a.videos_open) videoSlot.appendChild(videoFrame(c.video, videoTitle));
+        else if (c.video) watch = watchButton(c.video, videoTitle, videoSlot);
+        var play = c.tune ? playButton(c.tune, "") : null;
+        if (play) play.setAttribute("aria-label", L.play_bit.replace("{piece}", c.label));
+        var pick = h("button", { type: "button", class: "yir-choice", "aria-pressed": "false", onclick: function () {
+          rows.forEach(function (r) { r.pick.setAttribute("aria-pressed", "false"); });
+          pick.setAttribute("aria-pressed", "true");
+          fb.textContent = L.favorite_picked.replace("{piece}", c.label);
+          done();
+        } }, c.label, c.composer ? h("span", { class: "yir-fav__composer" }, c.composer) : null);
+        return { pick: pick, el: h("div", { class: "yir-fav__row" }, play, pick, watch, videoSlot) };
+      });
+      return h("div", { class: "yir-activity" },
+        h("h2", { class: "yir-subtitle" }, a.question),
+        h("div", { class: "yir-fav" }, rows.map(function (r) { return r.el; })),
         fb);
     },
 
