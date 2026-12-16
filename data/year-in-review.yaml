@@ -191,18 +191,18 @@ tracks:
             - { label: "👋 The Hello Song", correct: true, feedback: "Yes! Hello, hello! It says hello to everyone by name." }
             - { label: "🌙 The Good-bye Song", feedback: "That one ends class! Try again." }
             - { label: "🐐 Bill Grogan's Goat", feedback: "That's a Follow Me! song. Try again." }
-      - key: ant-song
+      - key: ant-song  # sung along with the teacher, not echoed back (Case, 2026-12-15); Suzuki Sprouts use this stop too
         when: "Fall 2026"
         title: "The Ant Song"
-        story: "The Ant Song is about a tiny ant climbing up your toe. You sang it to practice singing the right notes and keeping the rhythm, then echoed little tunes and rhythms back to your teacher."
+        story: "The Ant Song is about a tiny ant climbing up, up, up from your toe, then all the way back down. Everyone sings it together."
         keepsake: ant
         activity:
           kind: quiz
-          question: "Your teacher sings a little tune. What do you do?"
+          question: "Your teacher starts the Ant Song. What do you do?"
           choices:
-            - { label: "🦜 Sing it right back", correct: true, feedback: "Yes! Echo it back, just like the teacher." }
-            - { label: "🤫 Stay quiet", feedback: "Hmm, give it a try! Sing it back." }
-            - { label: "🥁 Bang a drum", feedback: "Not this time: sing it back!" }
+            - { label: "🎶 Sing along", correct: true, feedback: "Yes! Everyone sings the Ant Song together." }
+            - { label: "🤫 Stay quiet", feedback: "Hmm, give it a try! Sing along." }
+            - { label: "😴 Take a nap", feedback: "Wake up, little ant! Try again." }
       - key: follow-me
         when: "Fall 2026"
         title: "Follow Me!"
@@ -289,18 +289,7 @@ tracks:
           beats: [.25, .25, .25, .25, .5, .5]
           tap_note: A4  # each tap's pitch: all on A, the "stop stop" too
           then: "Violinists: now try it on your E string, with the bow. Everyone else: clap it! Grown-ups clap along."
-      - key: ant-song  # sung along with the teacher, not echoed back (Case, 2026-12-15), so not Sound Sprouts' question
-        when: "Fall 2026"
-        title: "The Ant Song"
-        story: "The Ant Song is about a tiny ant climbing up, up, up from your toe, then all the way back down. Everyone sings it together."
-        keepsake: ant
-        activity:
-          kind: quiz
-          question: "Your teacher starts the Ant Song. What do you do?"
-          choices:
-            - { label: "🎶 Sing along", correct: true, feedback: "Yes! Everyone sings the Ant Song together." }
-            - { label: "🤫 Stay quiet", feedback: "Hmm, give it a try! Sing along." }
-            - { label: "😴 Take a nap", feedback: "Wake up, little ant! Try again." }
+      - from: sound-sprouts/ant-song  # the same stop as Sound Sprouts'
       - from: sound-sprouts/classical-play
       - key: fall-concert
         events: [fall-concert-sequim]  # Sequim only: no Port Angeles Suzuki Sprouts class in fall, and Sound Sprouts don't play concerts
@@ -704,7 +693,7 @@ tracks:
     stops:
       - from: suzuki-sprouts/family-concert
       - from: suzuki-sprouts/end-of-year-concert
-      - from: suzuki-sprouts/ant-song  # as Suzuki Sprouts in the fall
+      - from: sound-sprouts/ant-song  # as Suzuki Sprouts in the fall
       - from: sound-sprouts/classical-play
       - from: suzuki-sprouts/fall-concert
       - from: beginners/holiday-session
