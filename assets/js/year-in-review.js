@@ -5,7 +5,9 @@
 
   Screens: start (arrive by link with ?c=…, or pick a group) → your year (the stops) → a stop (its activity) → the globe.
   Progress is kept in this browser only (localStorage), under the code, or under the group without one.
-  Sounds are made here with the Web Audio API; nothing is recorded or sent anywhere.
+  Sounds: short clips of our students (static/media) where a tune has one, else notes played with the Web Audio API.
+  Videos: clips of our own concerts (static/media) and YouTube embeds (youtube-nocookie.com). Nothing is recorded or
+  sent anywhere; progress stays in this browser.
 */
 (function () {
   "use strict";
@@ -32,7 +34,10 @@
 
   var PLAYER_KEY = "pcyo-yir-player-" + D.edition; // the last player on this device
   var COUNT_TOLERANCE = 0.3; // how far from beat ONE (in beats) still counts as "right on"
+  var COUNT_TICK_MS = 40;      // how often the count on screen updates
   var RHYTHM_SLACK = 1.25;    // the long notes must be this much longer than the short ones
+  var ICICLE_NOTE_SECONDS = 1.4; // how long each open string sounds in the icicle game
+  var CLIP_SAFETY_SECONDS = 45;  // a tune clip that hasn't ended by now (stalled download) counts as finished
 
   // ---------- small helpers ----------
 
@@ -116,6 +121,7 @@
       var fallBack = function () { if (!finished) { finished = true; playNotes(key, done, limit); } };
       clip.addEventListener("ended", finish);
       clip.addEventListener("error", fallBack);
+      setTimeout(finish, CLIP_SAFETY_SECONDS * 1000); // a stalled clip mustn't leave its button on "Playing…"
       var playing = clip.play();
       if (playing && playing.catch) playing.catch(fallBack);
       return;
@@ -124,7 +130,7 @@
   }
   function playNotes(key, done, limit) { // the typed notes, played by the browser
     var t = D.tunes[key], a = ctx();
-    if (!t || !a) { if (done) done(); return; }
+    if (!t || !t.notes || !a) { if (done) done(); return; } // a clip may have no typed notes to fall back on
     var beat = 60 / t.tempo, at = a.currentTime + 0.08;
     var notes = t.notes.trim().split(/\s+/);
     if (limit) notes = notes.slice(0, limit);
@@ -155,13 +161,19 @@
   // a "Watch ▶" button that loads a YouTube video into `slot` only when tapped (youtube-nocookie.com: nothing from
   // YouTube loads before the tap), then steps aside
   function watchButton(videoId, title, slot) {
-    return h("button", { type: "button", class: "yir-link yir-fav__watch", onclick: function (e) {
+    return h("button", { type: "button", class: "yir-link yir-video__watch", onclick: function (e) {
       slot.appendChild(videoFrame(videoId, title));
       e.currentTarget.remove();
     } }, L.watch);
   }
+  // a short clip of our own concert (`clip_video: { src, poster, title }`), a file in static/media: nothing loads
+  // until it's played (preload none, with a still picture first)
+  function concertVideo(clip) {
+    return h("video", { class: "yir-concert-video", src: clip.src, poster: clip.poster || null, controls: true,
+      playsinline: true, preload: "none", "aria-label": clip.title || L.concert_video });
+  }
   function videoFrame(videoId, title) { // a YouTube video, from youtube-nocookie.com
-    return h("iframe", { class: "yir-fav__frame", title: title, allowfullscreen: "", loading: "lazy",
+    return h("iframe", { class: "yir-video__frame", title: title, allowfullscreen: "", loading: "lazy",
       src: "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(videoId) + "?rel=0",
       allow: "encrypted-media; picture-in-picture; fullscreen" });
   }
@@ -170,8 +182,8 @@
 
   // what a keepsake is called: "A sleigh bell", or "Your cello" for the player's own instrument
   function keepsakeName(key, player) {
-    var name = (D.keepsakes || {})[key] || "A keepsake";
-    var ins = player.instrument && D.instruments[player.instrument] ? D.instruments[player.instrument].name.toLowerCase() : "instrument";
+    var name = (D.keepsakes || {})[key] || L.keepsake_unknown;
+    var ins = player.instrument && D.instruments[player.instrument] ? D.instruments[player.instrument].name.toLowerCase() : L.instrument_unknown;
     return name.replace("{instrument}", ins);
   }
   function trackOf(key) { // a track's own stops, following same_as
@@ -313,7 +325,7 @@
       h("div", { class: "yir-actions" },
         h("button", { type: "button", class: "yir-button", onclick: function () { globeScreen(player); } }, L.globe_open),
         // Play again: forget this player's saved progress (lit windows, ticks, favorite, plate name; asks first)
-        lit ? h("button", { type: "button", class: "yir-link", onclick: function () {
+        (lit || prog.favorite || prog.plate || (prog.ticks && Object.keys(prog.ticks).length)) ? h("button", { type: "button", class: "yir-link", onclick: function () {
           if (!window.confirm(L.play_again_confirm)) return;
           forget(progressKey(player)); mapScreen(player);
         } }, L.play_again) : null,
@@ -327,6 +339,8 @@
       var prog = load(progressKey(player), { done: {} });
       prog.done[stop.key] = true;
       save(progressKey(player), prog);
+      var oldRow = root.querySelector(".yir-window-row");
+      if (oldRow) oldRow.replaceWith(windowRow(player, track, index)); // the new window lights up
       after.textContent = "";
       add(after, [
         h("p", { class: "yir-keepsake" }, h("span", { class: "yir-keepsake__icon", "aria-hidden": "true" },
@@ -340,13 +354,33 @@
     }
     var make = ACTIVITIES[stop.activity.kind];
     show(h("section", { class: "yir-stop" },
-      h("button", { type: "button", class: "yir-link", onclick: function () { mapScreen(player); } }, "← " + L.back),
+      h("div", { class: "yir-stop__top" },
+        h("button", { type: "button", class: "yir-link", onclick: function () { mapScreen(player); } }, "← " + L.back),
+        windowRow(player, track, index)),
       h("p", { class: "yir-kicker" }, stop.when),
       h("h1", { class: "yir-title" }, stop.title),
       badge(player, stop),
       h("p", { class: "yir-lede" }, stop.story),
+      stop.photo ? stopPhoto(stop.photo) : null,
       make ? make(stop.activity, player, finished) : null,
       after));
+  }
+
+  // the row of little windows at the top of a stop: one per stop, lit when done, this one outlined
+  function windowRow(player, track, index) {
+    var prog = load(progressKey(player), { done: {} });
+    var lit = track.stops.filter(function (s) { return prog.done[s.key]; }).length;
+    return h("div", { class: "yir-window-row", role: "img",
+      "aria-label": L.window_row.replace("{lit}", lit).replace("{all}", track.stops.length) },
+      track.stops.map(function (s, i) {
+        return h("span", { class: "yir-window-row__pane" + (prog.done[s.key] ? " yir-window-row__pane--lit" : "") +
+          (i === index ? " yir-window-row__pane--here" : "") });
+      }));
+  }
+
+  // a concert photo under the story (`photo: { src, alt }`): a file in static/media, with words for screen readers
+  function stopPhoto(photo) {
+    return h("img", { class: "yir-stop__photo", src: photo.src, alt: photo.alt || "", loading: "lazy" });
   }
 
   function globeScreen(player) {
@@ -379,6 +413,7 @@
       oninput: function () { prog.plate = plateInput.value; save(key, prog); live.update({ plate: plate() }); } });
     var shared = h("div", { class: "yir-shared", "aria-live": "polite" });
     var shareBtn = h("button", { type: "button", class: "yir-button", onclick: function () { shareGlobe(); } }, L.share_globe);
+    var sharedUrl = null; // the shared picture's temporary link, released when a new one is made
 
     function favText(f) { return L.favorite_line.replace("{fav}", f); }
     function cardOpts() {
@@ -402,7 +437,8 @@
           return;
         }
         // no share sheet (most computers): show the picture with a download link
-        var url = URL.createObjectURL(blob);
+        if (sharedUrl) URL.revokeObjectURL(sharedUrl); // the last picture's link isn't needed any more
+        var url = sharedUrl = URL.createObjectURL(blob);
         shared.textContent = "";
         add(shared, [
           h("img", { class: "yir-shared__img", src: url, alt: L.card_title }),
@@ -441,10 +477,11 @@
 
   var ACTIVITIES = {
     quiz: function (a, player, done) {
-      var fb = feedback(), videoSlot = h("div", { class: "yir-fav__video" });
+      var fb = feedback(), videoSlot = h("div", { class: "yir-video__slot" });
       return h("div", { class: "yir-activity" },
         a.video ? watchButton(a.video, a.video_title || L.watch, videoSlot) : null, // a video to watch first, if any
         videoSlot,
+        a.clip_video ? concertVideo(a.clip_video) : null, // or a clip of our own concert
         h("h2", { class: "yir-subtitle" }, a.question),
         h("div", { class: "yir-choices" }, a.choices.map(function (c) {
           // a choice may show a picture above its words (`picture:`, a file under static/images/game/)
@@ -466,7 +503,7 @@
     favorite: function (a, player, done) {
       var fb = feedback();
       var rows = a.choices.map(function (c) {
-        var videoSlot = h("div", { class: "yir-fav__video" }), watch = null;
+        var videoSlot = h("div", { class: "yir-video__slot" }), watch = null;
         var videoTitle = L.video_title.replace("{piece}", c.label).replace("{composer}", c.composer || "");
         if (c.video && a.videos_open) videoSlot.appendChild(videoFrame(c.video, videoTitle));
         else if (c.video) watch = watchButton(c.video, videoTitle, videoSlot);
@@ -512,6 +549,15 @@
           h("span", { class: "yir-snowman__face", "aria-hidden": "true" }, "⛄"), h("span", null, s));
       });
       var pad = h("button", { type: "button", class: "yir-pad", onclick: tap }, L.tap_here);
+      // right when the notes the YAML calls long (their `beats` over the shortest) were tapped longer, on average,
+      // than the short ones, by RHYTHM_SLACK
+      function rhythmIsRight(gaps) {
+        var longGaps = [], shortGaps = [];
+        gaps.forEach(function (gap, note) { (a.beats && a.beats[note] > shortest ? longGaps : shortGaps).push(gap); });
+        if (!longGaps.length || !shortGaps.length) return true; // an even rhythm: any steady taps will do
+        var average = function (list) { return list.reduce(function (sum, x) { return sum + x; }, 0) / list.length; };
+        return average(longGaps) > average(shortGaps) * RHYTHM_SLACK;
+      }
       var tapNote = a.tap_note || "A4"; // every tap plays one pitch, little and big snowmen alike (the activity's `tap_note`)
       function tap() {
         var a2 = ctx(), now = a2 ? a2.currentTime : performance.now() / 1000;
@@ -521,9 +567,9 @@
         if (taps.length < men.length) return;
         var gaps = [];
         for (var i = 1; i < taps.length; i++) gaps.push(taps[i] - taps[i - 1]);
-        var short = (gaps[0] + gaps[1] + gaps[2]) / 3;
-        if (gaps[4] > short * RHYTHM_SLACK) { fb.textContent = "🎉"; pad.disabled = true; done(); }
-        else { fb.textContent = L.try_again + ": ta-ka ta-ka STOP STOP"; taps = []; men.forEach(function (m) { m.classList.remove("yir-snowman--awake"); }); }
+        // gaps[i] is how long note i was held (the time to the next tap); the last note has no gap
+        if (rhythmIsRight(gaps)) { fb.textContent = L.celebrate; pad.disabled = true; done(); }
+        else { fb.textContent = L.try_again + ": " + a.syllables.join(" "); taps = []; men.forEach(function (m) { m.classList.remove("yir-snowman--awake"); }); }
       }
       return h("div", { class: "yir-activity" },
         playButton(a.tune, L.listen),
@@ -546,7 +592,7 @@
           h("h2", { class: "yir-subtitle" }, a.question),
           h("div", { class: "yir-choices" }, ins.strings.map(function (n, i) {
             return h("button", { type: "button", class: "yir-choice", onclick: function (e) {
-              if (i === a.answer) { e.currentTarget.classList.add("yir-choice--right"); fb.textContent = "🎉 " + n.replace(/\d$/, ""); disableAll(e.currentTarget.parentNode); done(); }
+              if (i === a.answer) { e.currentTarget.classList.add("yir-choice--right"); fb.textContent = L.celebrate + " " + n.replace(/\d$/, ""); disableAll(e.currentTarget.parentNode); done(); }
               else { e.currentTarget.classList.add("yir-choice--wrong"); fb.textContent = L.try_again; }
             } }, n.replace(/\d$/, ""));
           })),
@@ -555,6 +601,42 @@
       if (player.instrument && D.instruments[player.instrument]) draw(player.instrument);
       else add(box, [h("h2", { class: "yir-subtitle" }, L.instrument_q), h("div", { class: "yir-choices" }, Object.keys(D.instruments).map(function (k) {
         return h("button", { type: "button", class: "yir-chip", onclick: function () { draw(k); } }, D.instruments[k].name);
+      }))]);
+      return box;
+    },
+
+    // Open-String Icicles: hear one open string of your instrument, then tap its icicle; light all of them.
+    // The instrument comes from the code, or the player picks it. Icicles go thickest (lowest) to thinnest.
+    icicles: function (a, player, done) {
+      var box = h("div", { class: "yir-activity" });
+      function play(note) { var c = ctx(); if (c) tone(freq(note), c.currentTime, ICICLE_NOTE_SECONDS, 0.22); }
+      function start(instrumentKey) {
+        var instrument = D.instruments[instrumentKey], fb = feedback(), found = {}, asked = null;
+        var icicles = instrument.strings.map(function (note, place) {
+          var icicle = h("button", { type: "button", class: "yir-icicle yir-icicle--" + place,
+            "aria-label": L.icicle_label.replace("{note}", note.replace(/\d$/, "")), onclick: function () {
+              play(note);
+              if (!asked) { fb.textContent = L.icicle_first; return; }
+              if (note !== asked) { fb.textContent = L.icicle_wrong; return; }
+              found[note] = true; asked = null; icicle.classList.add("yir-icicle--lit"); icicle.disabled = true;
+              var left = instrument.strings.filter(function (n) { return !found[n]; }).length;
+              fb.textContent = left ? L.icicle_right : L.icicle_all;
+              if (!left) { hear.disabled = true; done(); }
+            } }, h("span", { class: "yir-icicle__name" }, note.replace(/\d$/, "")));
+          return icicle;
+        });
+        var hear = h("button", { type: "button", class: "yir-play", onclick: function () {
+          var left = instrument.strings.filter(function (n) { return !found[n]; });
+          if (!asked) asked = left[Math.floor(Math.random() * left.length)];
+          play(asked); fb.textContent = L.icicle_which;
+        } }, L.icicle_hear);
+        box.textContent = "";
+        add(box, [h("p", { class: "yir-label" }, instrument.name + ": " + (a.question || L.icicle_intro)),
+          hear, h("div", { class: "yir-icicles" }, icicles), fb]);
+      }
+      if (player.instrument && D.instruments[player.instrument]) start(player.instrument);
+      else add(box, [h("h2", { class: "yir-subtitle" }, L.instrument_q), h("div", { class: "yir-choices" }, Object.keys(D.instruments).map(function (k) {
+        return h("button", { type: "button", class: "yir-chip", onclick: function () { start(k); } }, D.instruments[k].name);
       }))]);
       return box;
     },
@@ -577,7 +659,7 @@
           if (picked.composer === n) {
             var row = pieces.filter(function (x) { return x.p === picked; })[0];
             row.btn.textContent = picked.piece + " · " + n; row.btn.disabled = true; row.btn.classList.add("yir-choice--right");
-            e.currentTarget.disabled = true; picked = null; matched++; fb.textContent = "✓";
+            e.currentTarget.disabled = true; picked = null; matched++; fb.textContent = L.match_right;
             if (matched === a.pairs.length) done();
           } else fb.textContent = L.try_again;
         } }, n);
@@ -585,6 +667,41 @@
       return h("div", { class: "yir-activity" },
         h("div", { class: "yir-match" }, pieces.map(function (x) { return x.row; })),
         composers, fb);
+    },
+
+    // An acrostic: type each clue's answer; the first letters, top to bottom, spell the hidden word. "Show a letter"
+    // fills in the next letter, so nobody gets stuck.
+    acrostic: function (a, player, done) {
+      var fb = feedback(), solved = 0;
+      var rows = a.clues.map(function (item, place) {
+        var answer = item.answer.toUpperCase(), id = "yir-acrostic-" + place;
+        var letter = h("span", { class: "yir-acrostic__letter", "aria-hidden": "true" }, "?");
+        var input = h("input", { id: id, class: "yir-input yir-acrostic__input", type: "text", maxlength: String(answer.length),
+          autocomplete: "off", autocapitalize: "characters", spellcheck: "false", oninput: check });
+        var hint = h("button", { type: "button", class: "yir-link", "aria-label": L.acrostic_hint_for.replace("{clue}", item.clue),
+          onclick: function () { input.value = answer.slice(0, lettersRight() + 1); check(); } }, L.acrostic_hint);
+        function typed() { return input.value.trim().toUpperCase(); }
+        function lettersRight() { // how many letters from the start are right so far
+          var count = 0;
+          while (count < answer.length && typed()[count] === answer[count]) count++;
+          return count;
+        }
+        function check() {
+          if (input.disabled) return; // already solved
+          if (typed() !== answer) { fb.textContent = typed().length === answer.length ? L.acrostic_wrong : ""; return; }
+          input.value = answer; input.disabled = true; hint.hidden = true;
+          letter.textContent = answer[0]; letter.classList.add("yir-acrostic__letter--lit");
+          solved++;
+          if (solved < a.clues.length) fb.textContent = L.acrostic_right.replace("{letter}", answer[0]);
+          else { fb.textContent = a.solved; done(); }
+        }
+        return h("li", { class: "yir-acrostic__row" }, letter,
+          h("div", { class: "yir-acrostic__clue" },
+            h("label", { for: id }, item.clue + " (" + L.acrostic_letters.replace("{n}", answer.length) + ")"),
+            h("div", { class: "yir-acrostic__answer" }, input, hint)));
+      });
+      return h("div", { class: "yir-activity" }, h("h2", { class: "yir-subtitle" }, a.question),
+        h("ol", { class: "yir-acrostic" }, rows), fb);
     },
 
     // Tick each practice step for each piece; remembered on this device.
@@ -604,7 +721,7 @@
         }));
       });
       setTimeout(check, 0);
-      return h("div", { class: "yir-activity" }, lists);
+      return h("div", { class: "yir-activity" }, lists, a.note ? h("p", { class: "yir-note" }, a.note) : null);
     },
 
     // The intro: `measures` measures of clicks (ONE is louder), then tap "Come in!" on the next beat ONE.
@@ -638,7 +755,7 @@
         (function tick() { // show the count as it goes (only when wanted)
           var b = Math.floor((c.currentTime - t0) / beat);
           countEl.textContent = !showCount.checked || b < 0 ? "" : b < n ? String(b % a.beats_per_measure + 1) : "!";
-          if (running && c.currentTime < target + beat) timer = setTimeout(tick, 40);
+          if (running && c.currentTime < target + beat + (c.outputLatency || 0)) timer = setTimeout(tick, COUNT_TICK_MS);
           else if (running) { running = false; come.disabled = true; fb.textContent = L.too_late; startBtn.textContent = L.restart; }
         })();
       } }, L.start);

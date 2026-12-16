@@ -200,11 +200,11 @@
 .yir-fav { display: flex; flex-direction: column; gap: 0.75rem; margin: 0.6rem 0; }
 .yir-fav__row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .yir-fav__composer { display: block; font-size: 0.8rem; font-weight: 400; opacity: 0.8; }
-.yir-fav__watch { padding: 0.6rem 0.4rem; }
-.yir-fav__video { flex-basis: 100%; }
-.yir-fav__video:empty { display: none; }
+.yir-video__watch { padding: 0.6rem 0.4rem; }
+.yir-video__slot { flex-basis: 100%; }
+.yir-video__slot:empty { display: none; }
 /* 16:9 video, as wide as the card allows (LibSass-safe: no min()) */
-.yir-fav__frame { display: block; width: 100%; max-width: 36rem; aspect-ratio: 16 / 9; border: 0; border-radius: 0.75rem; }
+.yir-video__frame { display: block; width: 100%; max-width: 36rem; aspect-ratio: 16 / 9; border: 0; border-radius: 0.75rem; }
 .yir-match__row .yir-choice { flex: 1; }
 
 .yir-checklist { border: 1px solid var(--yir-glass-line); border-radius: 1rem; margin: 0 0 0.8rem; padding: 0.6rem 0.9rem; }
@@ -240,3 +240,41 @@
   .yir-card { background: none; border: 2px solid black; }
   .yir h1, .yir-kicker, .yir-progress, .yir-note, .yir-card__fav { color: black; text-shadow: none; }
 }
+
+
+/* a stop's top line: back link, then a row of little windows (one per stop, lit when done, this one outlined) */
+.yir-stop__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.yir-window-row { display: flex; gap: 0.3rem; }
+.yir-window-row__pane { width: 1rem; height: 1.2rem; border-radius: 0.2rem; background: var(--yir-glass-strong); border: 1px solid var(--yir-glass-line); }
+.yir-window-row__pane--lit { background: var(--yir-frost-gold); box-shadow: var(--yir-glow-gold); }
+.yir-window-row__pane--here { outline: 2px solid var(--yir-ice); outline-offset: 1px; }
+
+/* a concert photo under a stop's story, and a clip of our own concert before a question */
+.yir-stop__photo, .yir-concert-video { display: block; width: 100%; max-width: 36rem; border-radius: 1rem; margin: 0.8rem 0; }
+.yir-stop__photo { aspect-ratio: 16 / 9; object-fit: cover; }
+.yir-concert-video { background: var(--yir-night-deep); }
+
+/* Open-String Icicles: one icicle per open string, thickest (lowest) first; lit when found */
+.yir-icicles { display: flex; gap: 0.9rem; align-items: flex-start; margin: 1rem 0; }
+.yir-icicle {
+  position: relative; height: 7rem; border: none; cursor: pointer; padding: 0;
+  background: linear-gradient(to bottom, var(--yir-ice), var(--yir-aurora-teal));
+  clip-path: polygon(0 0, 100% 0, 50% 100%); opacity: 0.55;
+}
+.yir-icicle--0 { width: 3.4rem; } .yir-icicle--1 { width: 2.9rem; } .yir-icicle--2 { width: 2.4rem; } .yir-icicle--3 { width: 1.9rem; }
+.yir-icicle--lit { opacity: 1; filter: drop-shadow(0 0 0.6rem rgba(79, 227, 193, 0.9)); }
+.yir-icicle:focus-visible { outline: 3px solid var(--yir-frost-gold); outline-offset: 3px; }
+.yir-icicle__name { position: absolute; top: 0.4rem; left: 0; right: 0; text-align: center; font-weight: 700; color: var(--yir-teal-ink); }
+
+/* the acrostic: a column of letter tiles (lit once the clue is solved) beside the clues */
+.yir-acrostic { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: 1rem; }
+.yir-acrostic__row { display: flex; gap: 0.9rem; align-items: flex-start; }
+.yir-acrostic__letter {
+  flex: none; width: 2.8rem; height: 2.8rem; display: flex; align-items: center; justify-content: center;
+  border-radius: 0.6rem; border: 1px solid var(--yir-glass-line); background: var(--yir-glass-strong); font-size: 1.5rem; font-weight: 700;
+}
+.yir-acrostic__letter--lit { background: var(--yir-gold-hi); color: var(--yir-gold-ink); box-shadow: var(--yir-glow-gold); }
+.yir-acrostic__clue { flex: 1; min-width: 0; }
+.yir-acrostic__answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.9rem; margin-top: 0.3rem; }
+.yir-acrostic__input { flex: 1 1 9rem; min-width: 0; max-width: 16rem; box-sizing: border-box; }
+.yir-acrostic__input:disabled { opacity: 1; border-color: var(--yir-frost-gold); }

@@ -584,7 +584,8 @@
       if (!still) requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
-    window.addEventListener("resize", function () { w = size(); if (still) requestAnimationFrame(frame); });
+    function onResize() { w = size(); if (still) requestAnimationFrame(frame); }
+    window.addEventListener("resize", onResize);
     return {
       update: function (o) { for (var k in o) opts[k] = o[k]; if (still) requestAnimationFrame(frame); },
       shake: function () {
@@ -595,7 +596,7 @@
         }
         startStorm(scene);
       },
-      stop: function () { running = false; }
+      stop: function () { running = false; window.removeEventListener("resize", onResize); }
     };
   }
 
