@@ -81,9 +81,70 @@
   function pictureOf(key) { return PICTURES[key] && (PICTURES[key].picture || key); }
   function picture(key) { return function (g, u) { Art.draw(g, pictureOf(key), 0, 0, PICTURES[key].tall * u); }; }
 
+  // the heart pin: red enamel edged in gold, a white staff waving across it, a treble clef and notes. Not a keepsake in
+  // the snow: it's pinned to the globe's base (PIN below).
+  var ENAMEL = "#c8202c", ENAMEL_HI = "#e8505a", ENAMEL_DK = "#96121d", PIN_GOLD = "#d9a441", PIN_GOLD_HI = "#ffe9a8", PIN_INK = "#1a1208";
+  var STAFF_LINES = [-11, -5.5, 0, 5.5, 11]; // from the middle of the staff
+  function staffWave(x) { return -60 - 5 * Math.sin((x + 8) / 17); } // how high the middle of the staff is at x
+  function heartShape(g, u) {
+    g.beginPath(); g.moveTo(0, -3 * u);
+    g.bezierCurveTo(-16 * u, -20 * u, -50 * u, -42 * u, -50 * u, -70 * u);
+    g.bezierCurveTo(-50 * u, -101 * u, -11 * u, -106 * u, 0, -80 * u);
+    g.bezierCurveTo(11 * u, -106 * u, 50 * u, -101 * u, 50 * u, -70 * u);
+    g.bezierCurveTo(50 * u, -42 * u, 16 * u, -20 * u, 0, -3 * u);
+    g.closePath();
+  }
+  function waveLine(g, u, offset, from, to) { // along the staff, `offset` from its middle
+    var step = from < to ? 2 : -2;
+    for (var x = from; step > 0 ? x <= to : x >= to; x += step) g.lineTo(x * u, (staffWave(x) + offset) * u);
+  }
+  function trebleClef(g, u, x, y) { // (x, y) is the middle of its curl
+    g.beginPath(); g.moveTo((x + 0.5) * u, (y + 3) * u);
+    g.bezierCurveTo((x - 5) * u, (y + 2) * u, (x - 4) * u, (y - 6) * u, (x + 2) * u, (y - 5) * u);
+    g.bezierCurveTo((x + 9) * u, (y - 4) * u, (x + 8) * u, (y + 8) * u, x * u, (y + 8) * u);
+    g.bezierCurveTo((x - 11) * u, (y + 7) * u, (x - 10) * u, (y - 6) * u, (x - 2) * u, (y - 12) * u);
+    g.bezierCurveTo((x + 6) * u, (y - 18) * u, (x + 5) * u, (y - 27) * u, (x + 1) * u, (y - 26) * u);
+    g.bezierCurveTo((x - 4) * u, (y - 24) * u, (x - 2) * u, (y - 14) * u, (x + 2.5) * u, (y + 13) * u);
+    g.bezierCurveTo((x + 3) * u, (y + 18) * u, (x - 5) * u, (y + 18) * u, (x - 4.5) * u, (y + 14) * u);
+    g.stroke();
+  }
+  function notes(g, u, heads, beam) { // heads: [x, offset from the staff's middle]; beamed together, or one with a flag
+    var STEM = 18;
+    var tops = heads.map(function (head) {
+      var y = staffWave(head[0]) + head[1];
+      ell(g, u, head[0], y, 4, 3, -0.35); g.fill();
+      g.beginPath(); g.moveTo((head[0] + 3.4) * u, y * u); g.lineTo((head[0] + 3.4) * u, (y - STEM) * u); g.stroke();
+      return [head[0] + 3.4, y - STEM];
+    });
+    if (beam) { poly(g, u, [tops[0][0] - 0.8, tops[0][1], tops[1][0] + 0.8, tops[1][1], tops[1][0] + 0.8, tops[1][1] + 4, tops[0][0] - 0.8, tops[0][1] + 4]); g.fill(); }
+  }
+  function heartPin(g, u) {
+    g.save(); g.lineJoin = g.lineCap = "round";
+    var enamel = g.createLinearGradient(-40 * u, -95 * u, 30 * u, -10 * u);
+    enamel.addColorStop(0, ENAMEL_HI); enamel.addColorStop(0.35, ENAMEL); enamel.addColorStop(1, ENAMEL_DK);
+    heartShape(g, u); g.fillStyle = enamel; g.fill();
+    g.save(); g.shadowColor = "transparent"; heartShape(g, u); g.clip();
+    g.beginPath(); waveLine(g, u, STAFF_LINES[0] - 4, -52, 52); waveLine(g, u, STAFF_LINES[4] + 4, 52, -52); g.closePath();
+    g.fillStyle = "#fffdf6"; g.fill();
+    g.strokeStyle = PIN_GOLD; g.lineWidth = 2 * u; g.stroke();
+    g.lineWidth = 1.1 * u;
+    STAFF_LINES.forEach(function (offset) { g.beginPath(); waveLine(g, u, offset, -52, 52); g.stroke(); });
+    g.strokeStyle = g.fillStyle = PIN_INK; g.lineWidth = 2.6 * u;
+    trebleClef(g, u, -30, staffWave(-30) + 4);
+    g.lineWidth = 1.8 * u;
+    notes(g, u, [[-10, 4]]); notes(g, u, [[6, 8], [19, 5]], true); notes(g, u, [[33, 1]]);
+    g.restore();
+    heartShape(g, u);
+    var gold = g.createLinearGradient(-50 * u, -100 * u, 50 * u, 0);
+    gold.addColorStop(0, PIN_GOLD_HI); gold.addColorStop(0.5, PIN_GOLD); gold.addColorStop(1, PIN_GOLD_HI);
+    g.strokeStyle = gold; g.lineWidth = 4.5 * u; g.stroke();
+    g.restore();
+  }
+
   // the keepsakes drawn here
   var HOLLY_UP = 16; // the holly was drawn for a taller book
   var DRAWN = {
+    pin: heartPin,
     star: function (g, u) {
       g.save(); g.shadowColor = "#ffdf9e"; g.shadowBlur = 18 * u;
       g.fillStyle = "#ffd54a"; star(g, u, 0, -62, 34, 14); g.fill(); g.restore();
@@ -425,10 +486,16 @@
       while (g.measureText(opts.plate).width > pw * 0.9 && fs > 6) { fs -= 1; g.font = "700 " + fs + "px " + ((fonts && fonts.body) || "sans-serif"); }
       g.fillText(opts.plate, cx, py0 + ph / 2 + fs * 0.05);
     }
+    if (opts.pin) { // the surprise window's heart pin, on the base
+      g.save(); g.translate(cx + PIN.x * R, cy + PIN.y * R); g.rotate(PIN.tilt);
+      g.shadowColor = "rgba(20,8,0,0.55)"; g.shadowBlur = R * 0.03; g.shadowOffsetY = R * 0.012;
+      heartPin(g, PIN.tall * R / 100); g.restore();
+    }
   }
 
   // the base's picture and its name plate, in fractions of the radius, from the middle of the glass
   var BASE = { wide: 1.62, top: 0.69 };
+  var PIN = { x: 0.6, y: 1.12, tall: 0.3, tilt: 0.14 }; // where its point is
   var PLATE = { wide: 1.1, tall: 0.17, middle: 1.14 };
   // a ball of glass: darker toward its edge, a bright rim, and two window reflections that slide as you look around
   function glass(g, cx, cy, R, look) {

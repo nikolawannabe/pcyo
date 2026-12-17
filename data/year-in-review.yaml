@@ -88,6 +88,7 @@ labels:
   bird_again: "Try again."
   bird_where_to_step: "Step on a string, where a finger goes."
   keepsake_unknown: "A keepsake"
+  your_instrument: "instrument"  # when the code doesn't say which
   instrument_unknown: "instrument"
   celebrate: "🎉"  # a right rhythm, or a right string
   match_progress: "✓ {done} of {n} matched. Still to match: {pieces}"
@@ -176,6 +177,45 @@ events:
   - { key: fall-concert-sequim, bit: 2, name: "Fall Concert in Sequim", date: "Nov 9, 2026" }
   - { key: fall-concert-pa, bit: 3, name: "Fall Concert in Port Angeles", date: "Nov 13, 2026" }
   - { key: holiday-session, bit: 4, name: "Holiday Session", date: "Nov 30 – Dec 18, 2026", optional: true }
+
+# One extra window, for students who played in all of the Sequim Community Orchestra's concerts this year. It appears once
+# every other window is lit, and only for codes with this bit, which is roster's `sco-concerts` event. It isn't in the
+# events list above on purpose: there it would count toward a student's first concert.
+# Pieces and composers are as each concert's program has them; the story counts them, so keep the two in step.
+surprise:
+  bit: 5
+  when: "All year long"
+  title: "Look What You Did"
+  row_title: "One more window, just for you"
+  found: "Wait… one more window just lit up!"
+  look: "Look inside"
+  story: "Three concerts. Fourteen pieces. One {instrument}: yours. This year you sat alongside adults in the Sequim Community Orchestra and played the music they played: Bach, Beethoven, Mozart and more. Congratulations on your progress. Great work!"
+  pin_it: "Pin it to my globe"
+  pinned: "You've made real steps towards mastery of your instrument. We can't wait to see your progress next year!"
+  concerts:
+    - when: "Feb 14, 2026"
+      name: "Family Concert"
+      pieces:
+        - { title: "Selections from Les Miserables", by: "arr. Bob Lowden" }
+        - { title: "Concerto Gross", by: "Robert Hirsch" }
+        - { title: "A Trumpeter's Lullaby", by: "Leroy Anderson" }
+        - { title: "Dragonhunter", by: "with the Intermediates" }
+    - when: "May 9, 2026"
+      name: "Spring Concert"
+      pieces:
+        - { title: "Toccata", by: "Girolamo Frescobaldi" }
+        - { title: "“Nimrod” from Enigma Variations", by: "Edward Elgar" }
+        - { title: "Viola concerto", by: "Georg Philip Telemann" }
+        - { title: "Symphony No. 40 in G Minor", by: "Wolfgang Amadeus Mozart" }
+    - when: "Nov 14, 2026"
+      name: "Fall Concert"
+      pieces:
+        - { title: "Ancient Aires and Dances", by: "Ottorino Respighi" }
+        - { title: "Symphony No. 6 “Pastoral”", by: "Ludwig van Beethoven" }
+        - { title: "Brandenburg Sinfonia", by: "J.S. Bach" }
+        - { title: "Dance of the Hours", by: "Amilcare Ponchielli" }
+        - { title: "Russian Sailor's Dance", by: "Reinhold Glière" }
+        - { title: "Fandango and Alborada", by: "Nikolai Rimsky-Korsakov" }
 
 instruments:
   violin: { name: "Violin", strings: [G3, D4, A4, E5] }
@@ -288,6 +328,7 @@ keepsakes:
   drum: "A hand drum"
   instrument: "Your {instrument}"
   bird: "A fluffy house finch"  # from Bird Prints; in the globe it sits on a birdhouse and flies around
+  pin: "A heart pin with music on it"  # from the surprise window; it goes on the globe's base, not in the snow
   # only on the More Games shelf
   violin: "A violin"
   viola: "A viola"

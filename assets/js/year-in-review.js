@@ -44,6 +44,7 @@
   var STRING_NOTE_SECONDS = 1.2; // how long an open string sounds when it's tapped
   var ICICLE_NOTE_SECONDS = 1.4; // how long each open string sounds in the icicle game
   var BIRD_NOTE_SECONDS = 0.7, BIRD_NOTE_BRIGHTEST = 700; // Bird Prints: how long a note sounds, and its filter's floor in Hz
+  var SURPRISE_PIN_PX = 128;  // the pin on the surprise window (shown at this size by .yir-surprise__pin)
   var YOUTUBE = "https://www.youtube-nocookie.com";
   var PLUCK_WAIT_MS = 4000, PLUCK_RING_SECONDS = 0.5; // a plucked tune: how long to wait for its notes, and let the last one ring
   var CLIP_SAFETY_SECONDS = 45;  // a tune clip that hasn't ended by now (stalled download) counts as finished
@@ -454,6 +455,56 @@
     return null;
   }
 
+  // ---------- the surprise: one extra window, only for codes with its bit (surprise: in the data) ----------
+  function hasSurprise(player) { return !!(D.surprise && player.code && GC.tookPart(player, D.surprise.bit)); }
+  function surpriseIsOpen(player, track, prog) { // once every other window is lit
+    return hasSurprise(player) && track.stops.every(function (s) { return prog.done[s.key]; });
+  }
+  function surpriseRow(player, prog) { // its window in the list
+    return h("li", null, h("button", { type: "button", class: "yir-window yir-window--surprise", onclick: function () { surpriseScreen(player); } },
+      h("span", { class: "yir-window__icon", "aria-hidden": "true" }, window.PCYOSnowGlobe.icon("pin", 44)),
+      h("span", { class: "yir-window__text" },
+        h("span", { class: "yir-window__when" }, D.surprise.when),
+        h("span", { class: "yir-window__title" }, prog.pinned ? D.surprise.title : D.surprise.row_title)),
+      h("span", { class: "yir-window__state" }, prog.pinned ? L.done : L.open_stop)));
+  }
+  function surpriseFound(player) { // under the last window's win
+    return h("div", { class: "yir-surprise__found" }, h("span", { "aria-hidden": "true" }, window.PCYOSnowGlobe.icon("pin", 64)), h("p", null, D.surprise.found),
+      h("button", { type: "button", class: "yir-button", onclick: function () { surpriseScreen(player); } }, D.surprise.look));
+  }
+  function surpriseScreen(player) {
+    var surprise = D.surprise, prog = load(progressKey(player), { done: {} });
+    var instrument = D.instruments[instrumentOf(player)];
+    var after = h("div", { class: "yir-after", "aria-live": "polite" });
+    function toGlobe() { globeScreen(player); }
+    function pinIt() {
+      prog.pinned = true; save(progressKey(player), prog);
+      var audio = ctx();
+      if (audio) chime(audio.currentTime);
+      pinButton.remove();
+      add(after, [h("p", { class: "yir-then" }, surprise.pinned),
+        h("div", { class: "yir-actions" }, h("button", { type: "button", class: "yir-button", onclick: toGlobe }, L.globe_open))]);
+    }
+    var pinButton = h("button", { type: "button", class: "yir-button", onclick: pinIt }, surprise.pin_it);
+    show(h("section", { class: "yir-stop" },
+      h("div", { class: "yir-stop__top" }, h("button", { type: "button", class: "yir-link", onclick: function () { mapScreen(player); } }, "← " + L.back)),
+      h("div", { class: "yir-surprise__pin", "aria-hidden": "true" }, window.PCYOSnowGlobe.icon("pin", SURPRISE_PIN_PX)),
+      h("p", { class: "yir-kicker" }, surprise.when),
+      h("h1", { class: "yir-title" }, surprise.title),
+      h("p", { class: "yir-lede" }, surprise.story.replace("{instrument}", instrument ? instrument.name.toLowerCase() : L.your_instrument)),
+      h("div", { class: "yir-surprise__concerts" }, surprise.concerts.map(function (concert) {
+        return h("section", { class: "yir-surprise__concert" },
+          h("p", { class: "yir-window__when" }, concert.when),
+          h("h2", { class: "yir-surprise__name" }, concert.name),
+          h("ul", { class: "yir-surprise__pieces" }, concert.pieces.map(function (piece) {
+            return h("li", null, piece.title, h("span", { class: "yir-surprise__by" }, piece.by));
+          })));
+      })),
+      prog.pinned ? null : h("div", { class: "yir-actions" }, pinButton),
+      after));
+    if (prog.pinned) add(after, h("div", { class: "yir-actions" }, h("button", { type: "button", class: "yir-button", onclick: toGlobe }, L.globe_open)));
+  }
+
   function mapScreen(player) {
     var track = trackFor(player), prog = load(progressKey(player), { done: {} });
     var lit = track.stops.filter(function (s) { return prog.done[s.key]; }).length;
@@ -472,7 +523,7 @@
             h("span", { class: "yir-window__title" }, s.title),
             badge(player, s)),
           h("span", { class: "yir-window__state" }, done ? L.done : L.open_stop)));
-      })),
+      }), surpriseIsOpen(player, track, prog) ? surpriseRow(player, prog) : null),
       h("div", { class: "yir-actions" },
         h("button", { type: "button", class: "yir-button", onclick: function () { globeScreen(player); } }, L.globe_open),
         moreIsOpen(player) ? h("button", { type: "button", class: "yir-button", onclick: function () { moreScreen(player); } }, L.more_open) : null,
@@ -497,6 +548,7 @@
       add(after, [
         wonLine(stop.keepsake, L.keepsake, player),
         stop.activity.then ? h("p", { class: "yir-then" }, stop.activity.then) : null,
+        surpriseIsOpen(player, track, prog) && !prog.pinned ? surpriseFound(player) : null,
         h("div", { class: "yir-actions" },
           index + 1 < track.stops.length
             ? h("button", { type: "button", class: "yir-button", onclick: function () { stopScreen(player, index + 1); } }, L.next)
@@ -684,9 +736,11 @@
       return name || track.name;
     };
     var opts = { items: done.map(function (s) { return s.keepsake; }), instrument: instrumentOf(player), windows: track.stops.length, lit: done.length,
-      star: hasStar(player, track), seed: player.code || "group-" + player.track, plate: plate() };
+      star: hasStar(player, track), seed: player.code || "group-" + player.track, plate: plate(),
+      pin: hasSurprise(player) && !!prog.pinned };
     var canvas = h("canvas", { class: "yir-globe-canvas", role: "img",
-      "aria-label": L.globe_title + ": " + done.length + " / " + track.stops.length + " " + L.progress + (opts.star ? ". " + keepsakeName("star-of-david", player) : "") });
+      "aria-label": L.globe_title + ": " + done.length + " / " + track.stops.length + " " + L.progress + (opts.star ? ". " + keepsakeName("star-of-david", player) : "") +
+        (opts.pin ? ". " + keepsakeName("pin", player) : "") });
     var favLine = h("p", { class: "yir-card__fav" }, prog.favorite ? favText(prog.favorite) : "");
     var choices = (track.favorites || []).concat(D.favorites || []);
     function pickFavorite(f) {
@@ -711,7 +765,7 @@
     function favText(f) { return L.favorite_line.replace("{fav}", f); }
     function cardOpts() {
       var name = (prog.plate || "").trim();
-      return { items: opts.items, instrument: opts.instrument, windows: opts.windows, lit: opts.lit, star: opts.star, seed: opts.seed, plate: plate(),
+      return { items: opts.items, instrument: opts.instrument, windows: opts.windows, lit: opts.lit, star: opts.star, pin: opts.pin, seed: opts.seed, plate: plate(),
         kicker: D.subtitle, title: name ? L.card_title_named.replace("{name}", name) : L.card_title,
         lines: [L.card_stops.replace("{n}", done.length).replace("{m}", track.stops.length).replace("{group}", track.name)]
           .concat(prog.favorite ? [favText(prog.favorite)] : []),

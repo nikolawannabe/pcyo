@@ -22,6 +22,8 @@
   --yir-gold: var(--brand-gold);
   --yir-gold-ink: var(--brand-gold-ink);
   /* frosted glass */
+  --yir-enamel: #8f1420;             /* the surprise window's red: pale text on it is over 7:1 */
+  --yir-enamel-deep: #4d0a18;
   --yir-glass: rgba(255, 255, 255, 0.07);
   --yir-glass-strong: rgba(255, 255, 255, 0.12);
   --yir-glass-line: rgba(255, 255, 255, 0.22);
@@ -357,3 +359,22 @@
 .yir-shelf--long { width: 100%; max-width: 32rem; margin: 0 0 1.5rem; text-align: left; }
 .yir-shelf--long .yir-shelf__thing { width: 12.5%; }
 @media (min-width: 36rem) { .yir-stops--more { grid-template-columns: 1fr 1fr; } }
+
+/* the surprise window (surprise: in the data): enamel red and gold, like its heart pin */
+.yir-window--surprise {
+  border: 2px solid var(--yir-frost-gold); box-shadow: var(--yir-glow-gold);
+  background: linear-gradient(to right, var(--yir-enamel), var(--yir-enamel-deep));
+}
+.yir-surprise__pin { text-align: center; margin: 0.5rem 0; }
+.yir-surprise__pin canvas { width: 128px; height: 128px; filter: drop-shadow(0 0 1rem rgba(255, 223, 158, 0.5)); }
+.yir-surprise__found { margin: 1.2rem 0; padding: 1.1rem; text-align: center; border: 2px solid var(--yir-frost-gold); border-radius: 1.3rem;
+  background: linear-gradient(to bottom, var(--yir-enamel), var(--yir-enamel-deep)); box-shadow: var(--yir-glow-gold); }
+.yir-surprise__found canvas { width: 64px; height: 64px; }
+.yir-surprise__found p { margin: 0.4rem 0 0.9rem; font-size: 1.25rem; font-weight: 700; }
+.yir-surprise__concerts { display: grid; gap: 0.8rem; margin: 1.2rem 0; }
+.yir-surprise__concert { padding: 1rem 1.1rem; border-radius: 1.2rem; background: var(--yir-glass); border: 1px solid var(--yir-glass-line); border-left: 4px solid var(--yir-frost-gold); }
+.yir-surprise__concert p { margin: 0; }
+.yir-surprise__name { margin: 0.1rem 0 0.5rem; font-size: 1.2rem; color: var(--yir-ice); }
+.yir-surprise__pieces { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.yir-surprise__by { display: block; font-size: 0.88rem; color: var(--yir-frost-gold); }
+@media (min-width: 44rem) { .yir-surprise__concerts { grid-template-columns: repeat(3, 1fr); } }
