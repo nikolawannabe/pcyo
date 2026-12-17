@@ -535,6 +535,8 @@ tracks:
         when: "May 18, 2026"
         title: "Snowman Rhythm"
         story: "At the End of Year Concert, Suzuki Sprouts played the Twinkle 'taka taka stop stop' variation, Up Like a Rocket, the Stuffy Song and the Rest Position Song."
+        photo: { src: "/media/5c1e07d94ab2f83e6d90b7a4.jpg", alt: "Three Suzuki Sprouts from the Sequim class, holding their violins" }  # cropped to the students whose families said yes to photos (Case, Dec 16, 2026)
+        towns: { Port Angeles: { photo: null } }  # that's the Sequim class
         keepsake: snowman
         activity:
           kind: rhythm
