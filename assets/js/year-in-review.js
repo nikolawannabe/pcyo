@@ -38,6 +38,7 @@
   var PLAYER_KEY = "pcyo-yir-player-" + D.edition; // the last player on this device
   var COUNT_TOLERANCE = 0.3; // how far from beat ONE (in beats) still counts as "right on"
   var CHIME_GAP_SECONDS = 0.11, CHIME_RING_SECONDS = 0.9, CHIME_LOUDNESS = 0.25; // the sound for coming in right on ONE
+  var PHONE_SHAKE_FORCE = 14, PHONE_SHAKE_PAUSE_MS = 1200; // a real shake in m/s², gravity left out; walking is gentler
   var COUNT_TICK_MS = 40;      // how often the count on screen updates
   var RHYTHM_SLACK = 1.25;    // the long notes must be this much longer than the short ones
   var STRING_NOTE_SECONDS = 1.2; // how long an open string sounds when it's tapped
@@ -550,6 +551,32 @@
       if (player.track) globeScreen(player); else startScreen();
     } }, "← " + (player.track ? L.more_globe : L.more_start));
   }
+  // Shaking the phone calls shaken(), for as long as `onScreen` is on the page. iPhones only allow it after a tap and a
+  // yes from the person, so allow() asks from the Shake button. `words` tells phone users about it ("" on computers).
+  function onPhoneShake(onScreen, shaken) {
+    var Motion = window.DeviceMotionEvent, isPhone = window.matchMedia("(pointer: coarse)").matches;
+    if (!Motion || !isPhone) return { words: "", allow: function () {} };
+    var asksFirst = typeof Motion.requestPermission === "function", asked = false, lastShake = 0, wasShown = false;
+    function moved(e) {
+      if (onScreen.isConnected) wasShown = true;
+      else if (wasShown) { window.removeEventListener("devicemotion", moved); return; } // the globe's screen was left
+      var push = e.acceleration, now = Date.now();
+      if (!push || push.x === null || now - lastShake < PHONE_SHAKE_PAUSE_MS) return;
+      if (Math.sqrt(push.x * push.x + push.y * push.y + push.z * push.z) < PHONE_SHAKE_FORCE) return;
+      lastShake = now; shaken();
+    }
+    if (!asksFirst) window.addEventListener("devicemotion", moved);
+    return {
+      words: asksFirst ? L.globe_phone_ask : L.globe_phone,
+      allow: function () {
+        if (!asksFirst || asked) return;
+        asked = true;
+        Motion.requestPermission().then(function (answer) {
+          if (answer === "granted") window.addEventListener("devicemotion", moved);
+        }).catch(function () { asked = false; }); // the button still shakes the globe
+      }
+    };
+  }
   function moreCount(won) { return L.more_won.replace("{n}", won.length).replace("{m}", moreGames().length); }
 
   // `choice`: the instrument and scale a Bird Prints link asks for
@@ -713,6 +740,9 @@
       }).catch(function () { shareBtn.disabled = false; });
     }
 
+    function shakeGlobe() { if (ctx()) window.PCYOSnowGlobe.chime(audio, output()); live.shake(); }
+    var phoneShake = onPhoneShake(canvas, shakeGlobe);
+
     show(h("section", { class: "yir-end" },
       h("button", { type: "button", class: "yir-link", onclick: function () { live.stop(); mapScreen(player); } }, "← " + L.back),
       h("div", { class: "yir-card" },
@@ -724,9 +754,10 @@
         favLine,
         h("p", { class: "yir-note" }, D.looking_ahead)),
       h("div", { class: "yir-actions" },
-        h("button", { type: "button", class: "yir-button", onclick: function () { if (ctx()) window.PCYOSnowGlobe.chime(audio, output()); live.shake(); } }, L.globe_shake),
+        h("button", { type: "button", class: "yir-button", onclick: function () { phoneShake.allow(); shakeGlobe(); } }, L.globe_shake),
         shareBtn,
         moreIsOpen(player) ? h("button", { type: "button", class: "yir-button", onclick: function () { live.stop(); moreScreen(player); } }, L.more_open) : null),
+      phoneShake.words ? h("p", { class: "yir-note" }, phoneShake.words) : null,
       moreIsOpen(player) ? null : h("p", { class: "yir-note" }, L.more_locked),
       shared,
       h("h2", { class: "yir-subtitle" }, L.favorite_q),

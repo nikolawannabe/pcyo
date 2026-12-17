@@ -132,6 +132,8 @@ labels:
   share_game_link: "Link to this game"
   globe_look: "Drag across the globe to look around inside."
   globe_shake: "Shake the globe"
+  globe_phone: "Or shake your phone!"
+  globe_phone_ask: "Or shake your phone! Tap the button once first."  # some phones ask permission then
   globe_open: "See your snow globe"
   favorite_q: "My favorite thing this year was…"
   favorite_own: "Or write your own"
