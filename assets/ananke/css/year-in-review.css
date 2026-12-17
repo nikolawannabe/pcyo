@@ -244,6 +244,7 @@
   .yir-page::before, .yir-page::after { display: none; }
   .yir-page .yir-end > :not(.yir-card), body:has(.yir-page) > header, body:has(.yir-page) > footer { display: none !important; }
   .yir-card { background: none; border: 2px solid black; }
+  .yir-globe-holder > :not(.yir-globe-canvas) { display: none; } /* no buttons on paper */
   .yir h1, .yir-kicker, .yir-progress, .yir-note, .yir-card__fav { color: black; text-shadow: none; }
 }
 
@@ -342,7 +343,9 @@
 
 /* More Games: its windows sit two to a row where there's room, and the keepsakes won stand on a wooden shelf by the globe */
 .yir-globe-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 1rem; }
-.yir-globe-row .yir-globe-canvas { flex: 1 1 16rem; min-width: 0; /* or the canvas's own pixels push the shelf onto the next line */ margin: 1rem 0; }
+/* the globe with its Shake button; beside the shelf when there's room, above it on a phone */
+.yir-globe-holder { flex: 1 1 16rem; min-width: 0; /* or the canvas's own pixels push the shelf onto the next line */ max-width: 26rem; }
+.yir-globe-holder .yir-actions { justify-content: center; }
 .yir-shelf { flex: none; width: 11.5rem; margin: 0 0 1rem; text-align: center; }
 .yir-shelf__name { margin: 0 0 0.2rem; font-weight: 700; color: var(--yir-frost-gold); }
 .yir-shelf__board {
