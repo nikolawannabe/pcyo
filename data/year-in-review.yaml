@@ -544,7 +544,7 @@ tracks:
         title: "Snowman Rhythm"
         story: "At the End of Year Concert, Suzuki Sprouts played the Twinkle 'taka taka stop stop' variation, Up Like a Rocket, the Stuffy Song and the Rest Position Song."
         photo: { src: "/media/5c1e07d94ab2f83e6d90b7a4.jpg", alt: "Three Suzuki Sprouts from the Sequim class, holding their violins" }  # cropped to the students whose families said yes to photos (Case, Dec 16, 2026)
-        towns: { Port Angeles: { photo: null } }  # that's the Sequim class
+        towns: { Port Angeles: { photo: { src: "/media/9f27ab60d4e1583c7be2046a.jpg", alt: "Four Suzuki Sprouts from the Port Angeles class, holding their violins" } } }  # the one above is the Sequim class
         keepsake: snowman
         activity:
           kind: rhythm
@@ -697,6 +697,7 @@ tracks:
             story: "At the End of Year Concert, Sequim's Beginners played March of the Metronomes with the Port Angeles Beginners, then Ode to Joy, Kum Ba Yah and Shepherd's Hey."
           Port Angeles:
             story: "At the End of Year Concert, the Port Angeles and Sequim Beginners played a piece together."
+            photo: { src: "/media/b83d06f1c7e94a25d1f0683e.jpg", alt: "Six Port Angeles Beginners with their instruments" }
             activity:
               kind: quiz
               question: "Which piece did the Port Angeles and Sequim Beginners play together?"
@@ -808,9 +809,11 @@ tracks:
         towns:
           Sequim:
             story: "At the End of Year Concert, as Intermediates, you played Walking Basses, the Billy Tell Overture and Spring."
+            photo: { src: "/media/e42a9c5d7018bf36a4c91d27.jpg", alt: "Eight Sequim Intermediates with their instruments" }
           Port Angeles:  # this fall's PA Youth Orchestra were PA Beginners in May, or not with PCYO yet
             title: "End of Year Tunes"
             story: "At the End of Year Concert, the Port Angeles and Sequim Beginners played a piece together. Its first word is hidden in this puzzle."
+            photo: { src: "/media/b83d06f1c7e94a25d1f0683e.jpg", alt: "Six Port Angeles Beginners with their instruments" }
             activity:  # an acrostic instead of a quiz (Case, 2026-12-15): first letters spell MARCH, of the Metronomes
               kind: acrostic
               question: "Solve the clues. The first letters spell the hidden word."
