@@ -94,6 +94,7 @@
   border: 1.5px solid var(--yir-aurora-teal); background: rgba(79, 227, 193, 0.1); color: var(--yir-ice); box-shadow: var(--yir-glow-teal);
 }
 .yir-play::before { content: "♪ "; color: var(--yir-aurora-teal); }
+.yir-play--playing::before { content: "■ "; }
 .yir-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 1rem 0; }
 
 /* choices (quizzes) and chips (groups, composers, favorites): frosted glass */
@@ -221,7 +222,7 @@
   border: 1px solid var(--yir-glass-line);
 }
 /* the globe itself is drawn by assets/js/snow-globe.js */
-.yir-globe-canvas { display: block; width: 100%; max-width: 18rem; /* same as min(18rem, 100%), which the deploy's LibSass cannot read */ aspect-ratio: 1 / 1.13; margin: 1rem auto; }
+.yir-globe-canvas { display: block; width: 100%; max-width: 26rem; /* same as min(26rem, 100%), which the deploy's LibSass cannot read */ aspect-ratio: 1 / 1.23; /* GLOBE_HEIGHT in snow-globe.js */ touch-action: pan-y; cursor: grab; margin: 1rem auto; }
 .yir-shared:not(:empty) { margin: 1rem 0; text-align: center; }
 .yir-shared__img { display: block; width: 100%; max-width: 24rem; margin: 0 auto 0.5rem; border-radius: 1rem; border: 1px solid var(--yir-glass-line); }
 .yir-card__fav { font-size: 1.15rem; font-weight: 700; }
@@ -258,8 +259,7 @@
 .yir-icicles { display: flex; gap: 0.9rem; align-items: flex-start; margin: 1rem 0; }
 .yir-icicle {
   position: relative; height: 7rem; border: none; cursor: pointer; padding: 0;
-  background: linear-gradient(to bottom, var(--yir-ice), var(--yir-aurora-teal));
-  clip-path: polygon(0 0, 100% 0, 50% 100%); opacity: 0.55;
+  background: url("/game/art/icicle.webp") center / 100% 100% no-repeat; opacity: 0.72;
 }
 .yir-icicle--0 { width: 3.4rem; } .yir-icicle--1 { width: 2.9rem; } .yir-icicle--2 { width: 2.4rem; } .yir-icicle--3 { width: 1.9rem; }
 .yir-icicle--lit { opacity: 1; filter: drop-shadow(0 0 0.6rem rgba(79, 227, 193, 0.9)); }
@@ -278,3 +278,74 @@
 .yir-acrostic__answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.9rem; margin-top: 0.3rem; }
 .yir-acrostic__input { flex: 1 1 9rem; min-width: 0; max-width: 16rem; box-sizing: border-box; }
 .yir-acrostic__input:disabled { opacity: 1; border-color: var(--yir-frost-gold); }
+
+/* Bird Prints (assets/js/bird-prints.js): a snowy fingerboard, colored finger tapes, and a bird leaving footprints.
+   Contrast on bright snow / its darkest shade: prints and wrong prints 8:1 / 6:1, note names 12:1 / 9:1, the glowing ring
+   6:1 / 4:1; finger numbers on the night 13:1. The yellow tape is pale on snow, so every tape also has its finger number
+   beside it and is named in words. */
+.yir-bird__says { min-height: 3em; margin: 0.6rem 0; }
+.yir-bird__board { display: block; width: 100%; max-width: 24rem; margin: 0 auto; touch-action: manipulation; }
+.yir-bird__wood { fill: #2b2230; stroke: #2b2230; stroke-width: 12; stroke-linejoin: round; }
+.yir-bird__nut { fill: #fff3d6; }
+.yir-bird__ground, .yir-bird__spot { cursor: pointer; }
+.yir-bird__snow { fill: #fbfdff; }
+.yir-bird__snow-shadow { fill: #bccfe8; }
+.yir-bird__string { stroke: #8ea3c2; fill: none; }
+.yir-bird__string-shine { stroke: white; stroke-width: 1; opacity: 0.7; fill: none; }
+.yir-bird__string-name, .yir-bird__finger, .yir-bird__note { font-weight: 700; font-size: 15px; dominant-baseline: central; }
+.yir-bird__string-name { fill: var(--yir-ice); text-anchor: middle; }
+.yir-bird__finger { fill: var(--yir-frost-gold); font-size: 17px; }
+.yir-bird__note { fill: #1c2f52; text-anchor: middle; stroke: #f6faff; stroke-width: 4; paint-order: stroke; }
+.yir-bird__twig { fill: none; stroke: #8a5a3c; stroke-width: 5; stroke-linecap: round; }
+/* the tapes: the colors on our students' instruments */
+.yir-bird__swept { fill: #b4c9e6; stroke: white; stroke-width: 1; }
+.yir-bird__tape { fill: none; stroke-width: 8; }
+.yir-bird__mark { fill: none; stroke-width: 6; stroke-linecap: round; }
+.yir-bird__gaps { fill: none; stroke: #f4f9ff; stroke-width: 9; stroke-dasharray: 5 7; }
+.yir-bird__tape--yellow { stroke: #f2bd1d; }
+.yir-bird__tape--red { stroke: #e2453c; }
+.yir-bird__tape--blue { stroke: #3f8ae6; }
+.yir-bird__tape--none { stroke: #9db7d8; stroke-width: 4; }
+/* footprints */
+.yir-bird__hollow { fill: #a9c1e0; opacity: 0.28; }
+.yir-bird__rim { fill: white; stroke: white; stroke-width: 1; }
+.yir-bird__print { fill: #4f73a6; stroke: #4f73a6; stroke-width: 0.5; stroke-linejoin: round; }
+.yir-bird__print-deep { fill: #27497e; opacity: 0.8; }
+.yir-bird__step--wrong .yir-bird__print { fill: #a5558a; stroke: #a5558a; }
+.yir-bird__step--wrong .yir-bird__print-deep { fill: #7d2a60; }
+.yir-bird__flake { fill: white; stroke: #b4c9e6; stroke-width: 0.5; }
+.yir-bird__prints, .yir-bird__bird, .yir-bird__twigs { pointer-events: none; }
+/* the next place to step, for the youngest classes */
+.yir-bird__spot { fill: transparent; }
+.yir-bird__spot--next { fill: rgba(255, 200, 80, 0.45); stroke: #8f5200; stroke-width: 2.5; animation: yir-bird-glow 1.1s ease-in-out infinite alternate; }
+.yir-bird__spot:focus-visible { outline: none; stroke: #8f5200; stroke-width: 3; }
+@keyframes yir-bird-glow { from { stroke-opacity: 0.35; fill-opacity: 0.4; } to { stroke-opacity: 1; fill-opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .yir-bird__spot--next { animation: none; } }
+
+/* the house finch (assets/js/finch.js): one pose at a time, with a fine blue edge so its white tummy shows on the snow */
+.yir-bird__bird-shadow { fill: #5f7fae; opacity: 0.32; }
+.finch { filter: drop-shadow(0 0 0.7px #3d5687) drop-shadow(0 1px 1px rgba(40, 70, 120, 0.45)); }
+.finch__pose { visibility: hidden; }
+.finch[data-pose="fluffed"] .finch__pose--fluffed, .finch[data-pose="standing"] .finch__pose--standing,
+.finch[data-pose="wings_up"] .finch__pose--wings_up, .finch[data-pose="wings_down"] .finch__pose--wings_down { visibility: visible; }
+.finch__eyelid { fill: #bb5250; opacity: 0; }
+.finch--blink .finch__eyelid { opacity: 1; }
+.finch__snowcap { fill: #ffffff; stroke: #a9c1e0; stroke-width: 0.5; opacity: 0; transform: translateY(-9px); }
+.finch--snowy .finch__snowcap { opacity: 1; transform: none; transition: opacity 1s, transform 1.2s ease-out; }
+@keyframes finch-breathe { to { transform: scale(1.025, 1.035); } }
+@media (prefers-reduced-motion: no-preference) { .finch__pose--fluffed image { animation: finch-breathe 2.4s ease-in-out infinite alternate; } }
+
+/* More Games: its windows sit two to a row where there's room, and the keepsakes won stand on a wooden shelf by the globe */
+.yir-globe-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 1rem; }
+.yir-globe-row .yir-globe-canvas { flex: 1 1 16rem; min-width: 0; /* or the canvas's own pixels push the shelf onto the next line */ margin: 1rem 0; }
+.yir-shelf { flex: none; width: 11.5rem; margin: 0 0 1rem; text-align: center; }
+.yir-shelf__name { margin: 0 0 0.2rem; font-weight: 700; color: var(--yir-frost-gold); }
+.yir-shelf__board {
+  display: flex; align-items: flex-end; min-height: 3rem; padding: 0 0.35rem; margin-bottom: 0.35rem;
+  border-bottom: 0.55rem solid #a4551f; border-radius: 0.2rem; box-shadow: inset 0 -2px 0 #e08e3a, 0 0.3rem 0.5rem rgba(0, 0, 0, 0.35);
+}
+.yir-shelf__thing { width: 25%; }
+.yir-shelf__thing canvas { display: block; width: 100%; height: auto; }
+.yir-shelf--long { width: 100%; max-width: 32rem; margin: 0 0 1.5rem; text-align: left; }
+.yir-shelf--long .yir-shelf__thing { width: 12.5%; }
+@media (min-width: 36rem) { .yir-stops--more { grid-template-columns: 1fr 1fr; } }

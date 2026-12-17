@@ -1,17 +1,19 @@
 /*
   The snow globe at the end of the year-in-review game (/game/), drawn on a <canvas>.
 
-  Each family's globe is generated from their own year: one lit window in the little concert hall per
+  Each family's globe is generated from their own year: one lit window in the little church per
   stop they finished, their keepsakes standing in the snow, and a seed (their code, or their group)
-  that places the trees, stars and northern lights. Snow falls; "shake" swirls it.
+  that places the trees, stars and northern lights. Snow falls; "shake" swirls it. Everything inside is in
+  layers that shift as you drag across the globe or tilt the phone, so it looks deep. With the "bird" keepsake, the
+  house finch sits on a birdhouse and flies around the church. Every third shake, somebody waddles by.
 
   PCYOSnowGlobe.mount(canvas, opts) draws it live and returns { update(opts), shake(), stop() }.
   PCYOSnowGlobe.card(opts) resolves to a PNG Blob (1080×1350) to share with friends and family.
-  PCYOSnowGlobe.icon(key, px, instrument) is one keepsake as a small canvas; .chime() rings a shake chime.
-  Keepsakes (drawn here, so they look the same on every phone): ticket, snowman, star, bell, stand, shaker, ant, scarf, drum,
-  bouquet, metronome, trumpet, bust, rosin, campfire, ornament, violin, viola, cello, bass, and
-  "instrument" (the player's own).
-  opts: { items: ["ticket", "instrument", …], instrument: "cello", windows: 5, lit: 3, seed: "…", plate: "2026 · Beginners",
+  PCYOSnowGlobe.icon(key, px, instrument) is one keepsake as a small canvas; .chime(audio, output) rings a shake chime.
+  Keepsakes are pictures (game-art.js, sizes in PICTURES below), except those drawn here: star, shaker, drum, rosin and the
+  songbook's holly. "instrument" is the player's own (violin, viola, cello or bass); "bird" is the finch (finch.js).
+  "star-of-david" shines in the sky instead (opts.star).
+  opts: { items: ["ticket", "instrument", …], instrument: "cello", windows: 5, lit: 3, star: true, seed: "…", plate: "2026 · Beginners",
           title, kicker, lines: ["…"], footer, fonts: { title, body } }
   No libraries; nothing is sent anywhere. The picture holds no student's name unless the family
   types one on the plate themselves.
@@ -65,96 +67,29 @@
   function ell(g, u, x, y, rx, ry, rot) { g.beginPath(); g.ellipse(x * u, y * u, rx * u, ry * u, rot || 0, 0, Math.PI * 2); }
   var WOOD = "#b5622e", WOOD_DK = "#7a3a17", WOOD_HI = "#d88a4e", INK = "#1b1440";
 
-  // a string instrument: violin, viola, cello or bass, by how tall it stands
-  function instrument(kind) {
-    var tall = { violin: 0.8, viola: 0.86, cello: 1.15, bass: 1.32 }[kind] || 0.8;
-    return function (g, u) {
-      g.save(); g.scale(tall * 0.62, tall); // bodies are narrow; the bigger ones taller
-      var k = 1 / 0.62;
-      // body: an hourglass from two rounded bouts
-      g.fillStyle = WOOD;
-      ell(g, u, 0, -22, 26, 20); g.fill();
-      ell(g, u, 0, -56, 21, 17); g.fill();
-      g.fillRect(-14 * u, -50 * u, 28 * u, 22 * u);
-      g.fillStyle = WOOD_HI; ell(g, u, -8, -26, 9, 12, 0.3); g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1;
-      // f-holes, fingerboard, strings, bridge, tailpiece
-      g.strokeStyle = WOOD_DK; g.lineWidth = 2.4 * u; g.lineCap = "round";
-      g.beginPath(); g.moveTo(-11 * u, -46 * u); g.quadraticCurveTo(-15 * u, -36 * u, -11 * u, -26 * u); g.stroke();
-      g.beginPath(); g.moveTo(11 * u, -46 * u); g.quadraticCurveTo(15 * u, -36 * u, 11 * u, -26 * u); g.stroke();
-      g.fillStyle = "#1a1410"; g.fillRect(-4.5 * u, -108 * u, 9 * u, 70 * u);
-      g.fillStyle = "#2a1d14"; poly(g, u, [-6, -14, 6, -14, 3, -2, -3, -2]); g.fill();
-      g.fillStyle = "#e8c37a"; g.fillRect(-9 * u, -33 * u, 18 * u, 3 * u);
-      g.strokeStyle = "rgba(240,240,240,0.85)"; g.lineWidth = 0.8 * u;
-      for (var s = -1.5; s <= 1.5; s++) { g.beginPath(); g.moveTo(s * 2.2 * u, -108 * u); g.lineTo(s * 2.8 * u, -10 * u); g.stroke(); }
-      // pegbox and scroll
-      g.fillStyle = WOOD_DK; g.fillRect(-4.5 * u, -122 * u, 9 * u, 15 * u);
-      g.fillStyle = WOOD; circle(g, u, 0, -126, 6.5); g.fill();
-      g.strokeStyle = WOOD_DK; g.lineWidth = 2 * u; g.beginPath(); g.arc(0, -126 * u, 3.2 * u, 0, Math.PI * 1.6); g.stroke();
-      g.fillStyle = "#1a1410"; g.fillRect(-9 * u, -117 * u, 4 * u, 3 * u); g.fillRect(5 * u, -113 * u, 4 * u, 3 * u);
-      if (tall > 1.2) { g.strokeStyle = "#999"; g.lineWidth = 2 * u * k; g.beginPath(); g.moveTo(0, -2 * u); g.lineTo(0, 6 * u); g.stroke(); }
-      g.restore();
-    };
-  }
+  // ---------- pictures ----------
+  var Art = window.PCYOGameArt, Finch = window.PCYOFinch;
+  // keepsake: how tall it stands, in units (100 is an ordinary one), and its picture when that has another name
+  var PICTURES = {
+    ticket: { tall: 74 }, snowman: { tall: 118 }, bell: { tall: 88 }, stand: { tall: 108 }, bouquet: { tall: 112 }, metronome: { tall: 104 },
+    trumpet: { tall: 62 }, bust: { tall: 96 }, campfire: { tall: 78 }, ornament: { tall: 88 }, ant: { tall: 84 }, scarf: { tall: 76 }, songbook: { tall: 66 },
+    violin: { tall: 104 }, viola: { tall: 114, picture: "violin" }, cello: { tall: 142 }, bass: { tall: 158 },
+    "star-of-david": { tall: 100 }, birdhouse: { tall: 150 }, penguin: { tall: 104 },
+    triangle: { tall: 100 }, "tuning-fork": { tall: 104 }, marimba: { tall: 70 }, icicle: { tall: 104 }, tree: { tall: 130, picture: "tree-slim" }
+  };
+  var SCENERY = ["church", "tree-wide", "tree-slim", "globe-base", "penguin"];
+  function pictureOf(key) { return PICTURES[key] && (PICTURES[key].picture || key); }
+  function picture(key) { return function (g, u) { Art.draw(g, pictureOf(key), 0, 0, PICTURES[key].tall * u); }; }
 
-  var KEEPSAKES = {
-    ticket: function (g, u) {
-      g.save(); g.translate(0, -30 * u); g.rotate(-0.25);
-      g.fillStyle = "#e0484d"; roundRect(g, -40 * u, -22 * u, 80 * u, 44 * u, 5 * u); g.fill();
-      g.fillStyle = "#16233f"; circle(g, u, -40, 0, 7); g.fill(); circle(g, u, 40, 0, 7); g.fill();
-      g.strokeStyle = "#ffdf9e"; g.lineWidth = 2 * u; g.setLineDash([4 * u, 3 * u]);
-      g.beginPath(); g.moveTo(18 * u, -18 * u); g.lineTo(18 * u, 18 * u); g.stroke(); g.setLineDash([]);
-      g.fillStyle = "#ffdf9e"; star(g, u, -10, 0, 12, 5); g.fill();
-      g.fillRect(24 * u, -8 * u, 10 * u, 3 * u); g.fillRect(24 * u, 0, 10 * u, 3 * u);
-      g.restore();
-    },
-    snowman: function (g, u) {
-      g.fillStyle = "#f4f8ff"; g.strokeStyle = "#b9cbe6"; g.lineWidth = 1.5 * u;
-      circle(g, u, 0, -22, 24); g.fill(); g.stroke();
-      circle(g, u, 0, -58, 17); g.fill(); g.stroke();
-      circle(g, u, 0, -86, 12); g.fill(); g.stroke();
-      g.fillStyle = "#e0484d"; g.fillRect(-13 * u, -76 * u, 26 * u, 6 * u); g.fillRect(4 * u, -74 * u, 6 * u, 16 * u);
-      g.fillStyle = INK; g.fillRect(-11 * u, -98 * u, 22 * u, 4 * u); g.fillRect(-7 * u, -114 * u, 14 * u, 17 * u);
-      circle(g, u, -4, -89, 1.8); g.fill(); circle(g, u, 4, -89, 1.8); g.fill();
-      circle(g, u, 0, -60, 2); g.fill(); circle(g, u, 0, -50, 2); g.fill();
-      g.fillStyle = "#f08a24"; poly(g, u, [0, -86, 13, -84, 0, -82]); g.fill();
-    },
+  // the keepsakes drawn here
+  var HOLLY_UP = 16; // the holly was drawn for a taller book
+  var DRAWN = {
     star: function (g, u) {
       g.save(); g.shadowColor = "#ffdf9e"; g.shadowBlur = 18 * u;
       g.fillStyle = "#ffd54a"; star(g, u, 0, -62, 34, 14); g.fill(); g.restore();
       g.fillStyle = "#fff0c2"; star(g, u, -6, -68, 10, 4); g.fill();
       g.fillStyle = WOOD_DK; g.fillRect(-2.5 * u, -30 * u, 5 * u, 30 * u);
     },
-    bell: function (g, u) {
-      var gr = g.createRadialGradient(-10 * u, -48 * u, 2 * u, 0, -38 * u, 34 * u);
-      gr.addColorStop(0, "#fff0c2"); gr.addColorStop(0.5, "#e0a526"); gr.addColorStop(1, "#8a5a10");
-      g.fillStyle = gr; circle(g, u, 0, -38, 32); g.fill();
-      g.strokeStyle = "#5a3a00"; g.lineWidth = 3 * u; g.beginPath(); g.moveTo(-18 * u, -30 * u); g.lineTo(18 * u, -30 * u); g.stroke();
-      g.fillStyle = "#5a3a00"; circle(g, u, 0, -24, 5); g.fill();
-      g.fillStyle = "#c0392b"; poly(g, u, [0, -72, -24, -86, -22, -66]); g.fill(); poly(g, u, [0, -72, 24, -86, 22, -66]); g.fill();
-      poly(g, u, [0, -72, -10, -60, -4, -58]); g.fill(); poly(g, u, [0, -72, 10, -60, 4, -58]); g.fill();
-      circle(g, u, 0, -72, 5); g.fill();
-    },
-    stand: function (g, u) {
-      g.strokeStyle = "#2a2f45"; g.lineWidth = 4 * u; g.lineCap = "round";
-      g.beginPath(); g.moveTo(0, -60 * u); g.lineTo(0, -12 * u); g.moveTo(0, -12 * u); g.lineTo(-22 * u, 0); g.moveTo(0, -12 * u); g.lineTo(22 * u, 0); g.moveTo(0, -12 * u); g.lineTo(0, 2 * u); g.stroke();
-      g.fillStyle = "#2a2f45"; poly(g, u, [-40, -104, 40, -104, 44, -60, -44, -60]); g.fill();
-      g.fillStyle = "#fbf7ec"; poly(g, u, [-34, -116, 34, -116, 36, -66, -36, -66]); g.fill();
-      g.strokeStyle = "#555"; g.lineWidth = 1 * u;
-      for (var l = 0; l < 3; l++) for (var s = 0; s < 5; s++) {
-        var yy = (-106 + l * 14 + s * 2) * u; g.beginPath(); g.moveTo(-28 * u, yy); g.lineTo(28 * u, yy); g.stroke();
-      }
-      g.fillStyle = INK; [[-18, -100], [-6, -97], [8, -103], [20, -99], [-12, -83], [6, -86]].forEach(function (n) { ell(g, u, n[0], n[1], 2.6, 2, -0.4); g.fill(); });
-    },
-    bouquet: function (g, u) {
-      g.fillStyle = "#3f8f6b"; g.fillRect(-2 * u, -60 * u, 4 * u, 40 * u);
-      [[-14, -66, "#ff9ccf"], [12, -70, "#ffd54a"], [0, -80, "#e0484d"], [-20, -50, "#9b8cff"], [20, -52, "#ff9ccf"], [-4, -60, "#fff0c2"]].forEach(function (f) {
-        g.fillStyle = f[2]; for (var p = 0; p < 5; p++) { var a = p * 1.2566; circle(g, u, f[0] + Math.cos(a) * 6, f[1] + Math.sin(a) * 6, 5.5); g.fill(); }
-        g.fillStyle = "#ffdf9e"; circle(g, u, f[0], f[1], 3.5); g.fill();
-      });
-      g.fillStyle = "#eef6ff"; poly(g, u, [-26, -44, 26, -44, 6, 0, -6, 0]); g.fill();
-      g.fillStyle = "#e0484d"; g.fillRect(-9 * u, -24 * u, 18 * u, 5 * u);
-    },
-    // Sound Sprouts keepsakes: a shaker egg, the Ant Song's ant, a dance scarf for Classical Play, a hand drum
     shaker: function (g, u) {
       g.save(); g.translate(0, -34 * u); g.rotate(-0.35);
       var gr = g.createRadialGradient(-8 * u, -12 * u, 2 * u, 0, 0, 34 * u);
@@ -164,29 +99,6 @@
       g.restore();
       g.strokeStyle = "#eef6ff"; g.lineWidth = 2 * u; g.lineCap = "round"; // little "shake" lines
       [[-34, -50, -42, -56], [-36, -36, -46, -36], [30, -58, 38, -66]].forEach(function (l) { g.beginPath(); g.moveTo(l[0] * u, l[1] * u); g.lineTo(l[2] * u, l[3] * u); g.stroke(); });
-    },
-    ant: function (g, u) {
-      g.strokeStyle = INK; g.lineWidth = 2.5 * u; g.lineCap = "round";
-      [-14, 0, 14].forEach(function (x) { // three pairs of legs from the middle
-        g.beginPath(); g.moveTo(x * 0.4 * u, -22 * u); g.lineTo((x - 6) * u, -4 * u); g.stroke();
-      });
-      g.fillStyle = "#3a2a2a"; ell(g, u, -26, -30, 15, 12, 0); g.fill(); ell(g, u, 0, -26, 10, 8, 0); g.fill(); circle(g, u, 22, -34, 10); g.fill();
-      g.fillStyle = "#eef6ff"; circle(g, u, 25, -36, 3); g.fill(); g.fillStyle = INK; circle(g, u, 26, -36, 1.4); g.fill();
-      g.strokeStyle = "#3a2a2a"; g.lineWidth = 2 * u;
-      g.beginPath(); g.moveTo(24 * u, -43 * u); g.quadraticCurveTo(30 * u, -58 * u, 38 * u, -56 * u); g.stroke();
-      g.beginPath(); g.moveTo(19 * u, -43 * u); g.quadraticCurveTo(20 * u, -60 * u, 28 * u, -62 * u); g.stroke();
-    },
-    scarf: function (g, u) {
-      g.save(); g.translate(0, -60 * u);
-      [["#ff9ccf", 0], ["#9b8cff", 10], ["#4fe3c1", 20]].forEach(function (band) { // a floating, waving scarf
-        g.fillStyle = band[0]; g.beginPath();
-        g.moveTo(-40 * u, (-20 + band[1]) * u);
-        g.bezierCurveTo(-14 * u, (-40 + band[1]) * u, 10 * u, (0 + band[1]) * u, 40 * u, (-18 + band[1]) * u);
-        g.lineTo(40 * u, (-8 + band[1]) * u);
-        g.bezierCurveTo(10 * u, (10 + band[1]) * u, -14 * u, (-30 + band[1]) * u, -40 * u, (-10 + band[1]) * u);
-        g.closePath(); g.fill();
-      });
-      g.restore();
     },
     drum: function (g, u) {
       g.fillStyle = "#c0392b"; poly(g, u, [-32, -50, 32, -50, 28, -6, -28, -6]); g.fill();
@@ -199,39 +111,6 @@
       g.beginPath(); g.moveTo(-8 * u, -62 * u); g.lineTo(36 * u, -86 * u); g.stroke();
       g.fillStyle = WOOD_DK; circle(g, u, -9, -61, 5); g.fill();
     },
-    metronome: function (g, u) {
-      g.fillStyle = WOOD; poly(g, u, [-30, 0, 30, 0, 12, -100, -12, -100]); g.fill();
-      g.fillStyle = WOOD_HI; poly(g, u, [-30, 0, -18, 0, -6, -100, -12, -100]); g.globalAlpha = 0.4; g.fill(); g.globalAlpha = 1;
-      g.fillStyle = "#fbf7ec"; poly(g, u, [-16, -16, 16, -16, 6, -88, -6, -88]); g.fill();
-      g.strokeStyle = "#999"; g.lineWidth = 1 * u;
-      for (var i = 0; i < 7; i++) { var yy = -24 - i * 9; g.beginPath(); g.moveTo(-3 * u, yy * u); g.lineTo(3 * u, yy * u); g.stroke(); }
-      g.save(); g.translate(0, -20 * u); g.rotate(0.28);
-      g.strokeStyle = "#2a2f45"; g.lineWidth = 3 * u; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -72 * u); g.stroke();
-      g.fillStyle = "#e0a526"; g.fillRect(-6 * u, -56 * u, 12 * u, 9 * u);
-      g.restore();
-    },
-    trumpet: function (g, u) {
-      g.save(); g.translate(0, -22 * u); g.rotate(-0.12);
-      var gr = g.createLinearGradient(0, -20 * u, 0, 20 * u);
-      gr.addColorStop(0, "#fff0c2"); gr.addColorStop(0.5, "#e0a526"); gr.addColorStop(1, "#8a5a10");
-      g.fillStyle = gr; g.strokeStyle = gr; g.lineWidth = 6 * u; g.lineCap = "round";
-      g.beginPath(); g.moveTo(-46 * u, -4 * u); g.lineTo(20 * u, -4 * u); g.stroke();
-      g.beginPath(); g.moveTo(-30 * u, 10 * u); g.lineTo(14 * u, 10 * u); g.arc(14 * u, 3 * u, 7 * u, Math.PI / 2, -Math.PI / 2, true); g.stroke();
-      poly(g, u, [18, -6, 50, -24, 50, 16, 18, -2]); g.fill();
-      ell(g, u, 50, -4, 5, 20); g.fill();
-      g.fillStyle = "#8a5a10"; [-14, -4, 6].forEach(function (x) { g.fillRect((x - 2.5) * u, -22 * u, 5 * u, 30 * u); circle(g, u, x, -24, 4); g.fill(); });
-      g.fillStyle = "#5a3a00"; ell(g, u, -48, -4, 3, 5); g.fill();
-      g.restore();
-    },
-    bust: function (g, u) {
-      g.fillStyle = "#6b6f86"; g.fillRect(-26 * u, -22 * u, 52 * u, 22 * u); g.fillRect(-30 * u, -26 * u, 60 * u, 6 * u);
-      g.fillStyle = "#d9dbe6"; poly(g, u, [-30, -26, 30, -26, 20, -52, -20, -52]); g.fill();
-      g.fillRect(-7 * u, -60 * u, 14 * u, 10 * u);
-      ell(g, u, 0, -76, 15, 18); g.fill();
-      g.fillStyle = "#f4f5fa"; [[-14, -86], [14, -86], [-17, -74], [17, -74], [0, -94], [-8, -92], [8, -92]].forEach(function (c) { circle(g, u, c[0], c[1], 7); g.fill(); });
-      g.strokeStyle = "#8a8ea4"; g.lineWidth = 1.5 * u;
-      g.beginPath(); g.moveTo(-6 * u, -74 * u); g.lineTo(-2 * u, -74 * u); g.moveTo(2 * u, -74 * u); g.lineTo(6 * u, -74 * u); g.moveTo(-4 * u, -65 * u); g.lineTo(4 * u, -65 * u); g.stroke();
-    },
     rosin: function (g, u) {
       g.fillStyle = WOOD_DK; roundRect(g, -30 * u, -22 * u, 60 * u, 22 * u, 4 * u); g.fill();
       g.fillStyle = WOOD; roundRect(g, -30 * u, -26 * u, 60 * u, 8 * u, 3 * u); g.fill();
@@ -240,41 +119,42 @@
       g.fillStyle = gr; ell(g, u, 0, -30, 22, 9); g.fill();
       g.fillStyle = "rgba(255,255,255,0.45)"; ell(g, u, -8, -32, 6, 2); g.fill();
     },
-    campfire: function (g, u) {
-      g.save(); g.shadowColor = "#ffb44a"; g.shadowBlur = 20 * u;
-      g.fillStyle = "#ff7a2f"; g.beginPath(); g.moveTo(0, -78 * u); g.quadraticCurveTo(26 * u, -40 * u, 16 * u, -14 * u);
-      g.lineTo(-16 * u, -14 * u); g.quadraticCurveTo(-26 * u, -40 * u, 0, -78 * u); g.fill(); g.restore();
-      g.fillStyle = "#ffd54a"; g.beginPath(); g.moveTo(0, -56 * u); g.quadraticCurveTo(14 * u, -32 * u, 8 * u, -16 * u);
-      g.lineTo(-8 * u, -16 * u); g.quadraticCurveTo(-14 * u, -32 * u, 0, -56 * u); g.fill();
-      g.save(); g.fillStyle = WOOD_DK; g.translate(0, -8 * u);
-      g.rotate(0.3); roundRect(g, -30 * u, -5 * u, 60 * u, 10 * u, 5 * u); g.fill();
-      g.rotate(-0.6); g.fillStyle = WOOD; roundRect(g, -30 * u, -5 * u, 60 * u, 10 * u, 5 * u); g.fill();
+    songbook: function (g, u) { // the picture, with holly on top
+      picture("songbook")(g, u);
+      g.save(); g.translate(0, HOLLY_UP * u);
+      [-1, 1].forEach(function (side) { // holly over the fold: two leaves and three berries
+        g.save(); g.translate(side * 4 * u, -72 * u); g.rotate(side * -0.35); g.fillStyle = "#2f7a4f"; g.strokeStyle = "#1d5136"; g.lineWidth = 1.2 * u;
+        g.beginPath(); g.moveTo(0, 0);
+        g.quadraticCurveTo(side * 6 * u, -3 * u, side * 8 * u, -10 * u); g.quadraticCurveTo(side * 13 * u, -5 * u, side * 18 * u, -9 * u); g.quadraticCurveTo(side * 21 * u, -3 * u, side * 29 * u, -2 * u);
+        g.quadraticCurveTo(side * 21 * u, 1 * u, side * 18 * u, 7 * u); g.quadraticCurveTo(side * 13 * u, 3 * u, side * 8 * u, 8 * u); g.quadraticCurveTo(side * 6 * u, 2 * u, 0, 0);
+        g.closePath(); g.fill(); g.stroke(); g.restore();
+      });
+      g.fillStyle = "#d8303a"; [[-4, -70], [4, -70], [0, -77]].forEach(function (berry) { circle(g, u, berry[0], berry[1], 4.2); g.fill(); });
+      g.fillStyle = "rgba(255,255,255,0.7)"; [[-5, -71.5], [3, -71.5], [-1, -78.5]].forEach(function (shine) { circle(g, u, shine[0], shine[1], 1.1); g.fill(); });
       g.restore();
-    },
-    ornament: function (g, u) {
-      g.strokeStyle = "#e0a526"; g.lineWidth = 2 * u; g.beginPath(); g.arc(0, -82 * u, 6 * u, Math.PI, 0); g.stroke();
-      g.fillStyle = "#e0a526"; g.fillRect(-7 * u, -78 * u, 14 * u, 8 * u);
-      var gr = g.createRadialGradient(-10 * u, -50 * u, 2 * u, 0, -40 * u, 34 * u);
-      gr.addColorStop(0, "#c9f7ea"); gr.addColorStop(0.5, "#4fe3c1"); gr.addColorStop(1, "#1c7a68");
-      g.fillStyle = gr; circle(g, u, 0, -38, 32); g.fill();
-      g.strokeStyle = "#eef6ff"; g.lineWidth = 2.4 * u; g.lineCap = "round";
-      for (var i = 0; i < 6; i++) {
-        var a = i * Math.PI / 3, ex = Math.cos(a) * 16, ey = -38 + Math.sin(a) * 16;
-        g.beginPath(); g.moveTo(0, -38 * u); g.lineTo(ex * u, ey * u); g.stroke();
-        g.beginPath(); g.moveTo(Math.cos(a) * 10 * u + Math.cos(a + 0.8) * 5 * u, (-38 + Math.sin(a) * 10) * u + Math.sin(a + 0.8) * 5 * u);
-        g.lineTo(Math.cos(a) * 10 * u, (-38 + Math.sin(a) * 10) * u);
-        g.lineTo(Math.cos(a) * 10 * u + Math.cos(a - 0.8) * 5 * u, (-38 + Math.sin(a) * 10) * u + Math.sin(a - 0.8) * 5 * u); g.stroke();
-      }
-    },
-    violin: instrument("violin"), viola: instrument("viola"), cello: instrument("cello"), bass: instrument("bass")
+    }
   };
+  var FINCH_UNITS = 1.9; // keepsake units per finch.js unit, for the finch on its own
   // "instrument" means the player's own; old emoji keepsakes still work
   var EMOJI = { "🎟️": "ticket", "⛄": "snowman", "⭐": "star", "🔔": "bell", "🎻": "instrument", "🎼": "stand",
     "👏": "bouquet", "🗓️": "metronome", "🎺": "trumpet", "🔥": "campfire", "❄️": "ornament" };
   function keepsakeOf(key, instr) {
     key = EMOJI[key] || key;
-    if (key === "instrument") key = KEEPSAKES[instr] ? instr : "violin";
-    return KEEPSAKES[key] || null;
+    if (key === "instrument") key = PICTURES[instr] ? instr : "violin";
+    if (key === "bird") return function (g, u) { Finch.draw(g, "fluffed", FINCH_UNITS * u, 1); };
+    return DRAWN[key] || (PICTURES[key] ? picture(key) : null);
+  }
+
+  // the pictures these keepsakes need
+  function picturesFor(keys, instr) {
+    var names = [];
+    keys.forEach(function (key) {
+      key = EMOJI[key] || key;
+      if (key === "instrument") key = PICTURES[instr] ? instr : "violin";
+      if (key === "bird") names = names.concat(Finch.PICTURES, "birdhouse");
+      else if (PICTURES[key]) names.push(pictureOf(key));
+    });
+    return names;
   }
 
   function star(g, u, x, y, r, r2) {
@@ -287,57 +167,158 @@
   }
 
   // where keepsakes stand in the snow (x, y as fractions of the radius, and a scale), best spots first.
-  // The longest year has 7 stops (Sprouts -> Beginners, Holiday Session); 9 spots leave room to grow.
+  // The longest year has 8 stops (Sprouts -> Beginners, Holiday Session); 9 spots leave room to grow.
   var SPOTS = [[-0.36, 0.72, 1], [0.38, 0.72, 1], [0.01, 0.79, 0.92], [-0.66, 0.6, 0.8], [0.67, 0.62, 0.8], [-0.12, 0.62, 0.7],
     [0.2, 0.6, 0.7], [-0.5, 0.5, 0.6], [0.52, 0.5, 0.6]];
+  var BIRDHOUSE_SPOT = 4;                 // the birdhouse always stands here, on the right, with room to fly
+  var BIRDHOUSE_SCALE = 0.95;
+  var SKY_STAR = { x: -0.42, y: -0.47, tall: 0.34 }; // the Star of David, beside the church tower (fractions of the radius)
+  var TREE_TALL = 3.4;      // a tree picture's height for its size in layout()
   var EXTRA_SCALE = 0.55;   // a keepsake beyond the spots is drawn this much smaller...
   var EXTRA_SHIFT = 0.14;   // ...and this far (fraction of the radius) to the side of a spot, so none hides another
 
-  function drawKeepsakes(g, cx, cy, R, items, instr, t, r) {
-    var spots = SPOTS.slice(0, Math.max(items.length, 1));
+  // look: where the layers are shifted to. Returns where the finch perches, on top of the birdhouse, if there is one.
+  function drawKeepsakes(g, cx, cy, R, items, instr, t, r, look) {
+    var hasBird = items.indexOf("bird") >= 0, perch = null;
+    var spots = SPOTS.filter(function (s, i) { return !hasBird || i !== BIRDHOUSE_SPOT; }).slice(0, Math.max(items.length - (hasBird ? 1 : 0), 1));
+    if (hasBird) items = items.filter(function (it) { return it !== "bird"; });
     for (var i = spots.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), tmp = spots[i]; spots[i] = spots[j]; spots[j] = tmp; }
     var placed = items.map(function (it, k) {
       if (spots[k]) return { it: it, at: spots[k] };
       var base = SPOTS[k % SPOTS.length], side = Math.floor(k / SPOTS.length) % 2 ? -1 : 1; // more than 9: squeeze in
       return { it: it, at: [base[0] + side * EXTRA_SHIFT, base[1] + 0.04, base[2] * EXTRA_SCALE] };
     });
+    if (hasBird) placed.push({ it: "birdhouse", at: [SPOTS[BIRDHOUSE_SPOT][0], SPOTS[BIRDHOUSE_SPOT][1], BIRDHOUSE_SCALE] });
     placed.sort(function (a, b) { return a.at[1] - b.at[1]; });
     placed.forEach(function (p, k) {
       var fn = keepsakeOf(p.it, instr);
       if (!fn) return;
-      var u = R * 0.0040 * p.at[2], x = cx + p.at[0] * R, y = cy + p.at[1] * R;
+      var u = R * 0.0040 * p.at[2], near = nearness(p.at[1]), x = cx + (p.at[0] - look.x * near) * R, y = cy + (p.at[1] - look.y * near * LOOK_UP_SHARE) * R;
       g.save();
       g.fillStyle = "rgba(40,60,110,0.25)"; g.beginPath(); g.ellipse(x, y + 2 * u, 36 * u, 8 * u, 0, 0, Math.PI * 2); g.fill();
-      g.translate(x, y + Math.sin(t * 1.4 + k) * 0.8 * u);
+      g.translate(x, y + (p.it === "birdhouse" ? 0 : Math.sin(t * 1.4 + k) * 0.8 * u));
       fn(g, u);
       g.restore();
+      if (p.it === "birdhouse") perch = { x: x, y: y - PICTURES.birdhouse.tall * ROOF_SHARE * u };
     });
+    return perch;
   }
 
+  var ICON_GLOW = "rgba(255,236,200,0.6)";
   // a keepsake on its own, for the game's lists: a canvas css px square
   function icon(key, px, instr) {
     var c = document.createElement("canvas"), dpr = Math.min(window.devicePixelRatio || 1, 3);
-    c.width = c.height = Math.round(px * dpr); // shown at px by the page's CSS (.yir-window__icon, .yir-keepsake__icon)
+    c.width = c.height = Math.round(px * dpr); // shown at px by the page's CSS (.yir-window__icon, .yir-keepsake__icon, .yir-shelf__thing)
     c.setAttribute("aria-hidden", "true"); c.className = "yir-icon";
     var fn = keepsakeOf(key, instr), g = c.getContext("2d");
     if (!fn) return c;
     g.scale(dpr, dpr);
-    var tall = /cello|bass/.test(key) || (key === "instrument" && /cello|bass/.test(instr || "")) ? 1.5 : 1.12;
-    var u = px / (100 * tall);
+    var size = PICTURES[key === "instrument" ? instr : key], u = px / Math.max(120, size ? size.tall * 1.12 : 0); // the tall ones are shrunk to fit
     g.translate(px / 2, px * 0.94);
-    fn(g, u);
+    g.shadowColor = ICON_GLOW; g.shadowBlur = px * dpr * 0.035; // dark pictures stay clear of the dark page
+    Art.load(picturesFor([key], instr)).then(function () { fn(g, u); });
     return c;
   }
 
-  // draw the globe with its top-left at (x, y), w wide (its height is 1.13 w); t is seconds
+  // ---------- depth: layers shift sideways as you look around, near ones more than far ones ----------
+  var HALO = 1.08;               // the glow around the glass reaches this far (the canvas ends at 1.087)
+  var GLOBE_HEIGHT = 1.23;       // the canvas is this much taller than wide (also in .yir-globe-canvas)
+  var DEPTH = { sky: -0.05, lights: -0.035, star: -0.02, hills: 0.005, trees: 0.02, church: 0.035, ground: 0.05 }; // fractions of the radius
+  var LOOK_UP_SHARE = 0.35;      // looking up and down moves things less than looking sideways
+  function nearness(y) { return 0.05 + Math.max(0, y - 0.45) * 0.25; } // for something standing at y: lower is nearer
+  function layer(g, R, look, depth, work) {
+    g.save(); g.translate(-look.x * depth * R, -look.y * depth * LOOK_UP_SHARE * R); work(); g.restore();
+  }
+
+  // ---------- the church: one window per stop, lit for each one done ----------
+  // The picture's own windows are painted over with stone (art-source/cut_pictures.py); these are its measurements, 770 wide.
+  var CHURCH = { wide: 1.2, foot: 0.56, units: 770, side: { x: 172, y: 478, wide: 128, tall: 72 }, front: { x: 461, y: 396, wide: 79, tall: 170 } };
+  var ROOF_SHARE = 0.93;         // how far up the birdhouse the finch sits
+  // a window with a pointed top, at (x, y), in the church's units
+  function pane(g, x, y, wide, tall, lit, flicker) {
+    g.beginPath(); g.moveTo(x, y + tall); g.lineTo(x, y + wide * 0.7);
+    g.quadraticCurveTo(x + wide * 0.08, y + wide * 0.2, x + wide / 2, y); g.quadraticCurveTo(x + wide * 0.92, y + wide * 0.2, x + wide, y + wide * 0.7);
+    g.lineTo(x + wide, y + tall); g.closePath();
+    g.save();
+    if (lit) {
+      var light = g.createLinearGradient(0, y, 0, y + tall);
+      light.addColorStop(0, "#ffb84a"); light.addColorStop(0.6, C.goldHi); light.addColorStop(1, "#ffd678");
+      g.shadowColor = "#ffc860"; g.shadowBlur = 26 * flicker; g.fillStyle = light;
+    } else g.fillStyle = "#262340";
+    g.fill(); g.restore();
+    g.strokeStyle = lit ? "#7a4a1c" : "#57506e"; g.lineWidth = 1.6; g.stroke();
+    g.beginPath(); g.moveTo(x + wide / 2, y + wide * 0.1); g.lineTo(x + wide / 2, y + tall); g.moveTo(x, y + tall * 0.58); g.lineTo(x + wide, y + tall * 0.58); g.stroke();
+  }
+  // where each of `count` windows goes: a third of them (up to 3) along the side, the rest in the big arch in front
+  function windowPlaces(count) {
+    var along = Math.min(3, Math.floor(count / 3)), inArch = count - along, places = [], i;
+    var side = CHURCH.side, front = CHURCH.front, sideWide = 25;
+    for (i = 0; i < along; i++) places.push([side.x + side.wide * (i + 0.5) / along - sideWide / 2, side.y, sideWide, side.tall]);
+    var below = inArch > 3 ? Math.ceil(inArch / 2) : inArch, above = inArch - below;
+    [[above, front.y + 12, front.tall * 0.42], [below, above ? front.y + front.tall * 0.55 : front.y + front.tall * 0.22, above ? front.tall * 0.45 : front.tall * 0.78]].forEach(function (row) {
+      for (i = 0; i < row[0]; i++) {
+        var each = front.wide / row[0], edge = row[0] === 3 && i !== 1 && above ? (row[1] < front.y + 20 ? 24 : 0) : 0; // the arch is lower at its sides
+        places.push([front.x + each * i + 2, row[1] + edge, each - 4, row[2] - edge]);
+      }
+    });
+    return places;
+  }
+  function church(g, cx, cy, R, windows, lit, t) {
+    var picture = Art.shown("church");
+    if (!picture) return;
+    var scale = CHURCH.wide * R / CHURCH.units, tall = CHURCH.units * picture.naturalHeight / picture.naturalWidth;
+    g.save();
+    g.translate(cx - CHURCH.wide * R / 2, cy + CHURCH.foot * R - tall * scale); g.scale(scale, scale);
+    Art.draw(g, "church", CHURCH.units / 2, tall, tall);
+    windowPlaces(windows).forEach(function (w, i) { pane(g, w[0], w[1], w[2], w[3], i < lit, 0.85 + 0.15 * Math.sin(t * 2 + i)); });
+    g.restore();
+    // warm light on the snow in front, brighter with each window
+    var glow = g.createRadialGradient(cx, cy + R * 0.62, 0, cx, cy + R * 0.62, R * 0.55);
+    glow.addColorStop(0, "rgba(255,205,110," + 0.4 * lit / windows + ")"); glow.addColorStop(1, "rgba(255,205,110,0)");
+    g.save(); g.translate(0, (cy + R * 0.62) * 0.65); g.scale(1, 0.35); g.fillStyle = glow; g.fillRect(cx - R, cy - R, R * 2, R * 3); g.restore();
+  }
+
+  // ---------- the finch: rests on the birdhouse, then flies once around the church, behind it and in front ----------
+  var FINCH = { size: 0.0046, first: 2.5, flight: 6, rest: 8, flapsPerSecond: 5, orbitX: 0.7, orbitY: -0.12, rise: 0.16, leave: 0.18, farSmaller: 0.35 };
+  // where it is at time t: { x, y, behind, size, pose, way }
+  function finchAt(perch, cx, cy, R, scene, t) {
+    var turn = t - FINCH.first, cycle = FINCH.flight + FINCH.rest, size = FINCH.size * R, home = { x: perch.x, y: perch.y, behind: false, size: size, way: -1 };
+    if (scene.finchLeaves !== undefined && t - scene.finchLeaves < FINCH.flight) turn = t - scene.finchLeaves;   // a shake startles it
+    else if (turn >= 0) turn = turn % cycle;
+    if (turn < 0 || turn >= FINCH.flight || scene.calm) { home.pose = turn > cycle - 1.5 ? "perched" : "fluffed"; return home; }
+    function place(when) {
+      var share = when / FINCH.flight, angle = share * 2 * Math.PI, out = Math.min(1, share / FINCH.leave, (1 - share) / FINCH.leave);
+      out = out * out * (3 - 2 * out); // leaves and lands gently
+      var x = cx + FINCH.orbitX * R * Math.cos(angle), y = cy + (FINCH.orbitY - FINCH.rise * Math.sin(angle * 2)) * R;
+      return { x: perch.x + (x - perch.x) * out, y: perch.y + (y - perch.y) * out, depth: Math.sin(angle) * out };
+    }
+    var now = place(turn), next = place(Math.min(FINCH.flight, turn + 0.05));
+    return { x: now.x, y: now.y, behind: now.depth > 0.12, size: size * (1 - FINCH.farSmaller * Math.max(0, now.depth) + FINCH.farSmaller * Math.max(0, -now.depth)),
+      pose: Math.floor(t * FINCH.flapsPerSecond * 2) % 2 ? "wings_down" : "wings_up", way: next.x < now.x ? -1 : 1 };
+  }
+  function drawFinch(g, bird) { g.save(); g.translate(bird.x, bird.y); Finch.draw(g, bird.pose, bird.size, bird.way); g.restore(); }
+
+  // ---------- the visitor: waddles across the front on every third shake ----------
+  var VISITOR = { shakes: 3, seconds: 8, y: 0.88, tall: 0.4, waddle: 0.1, stepsPerSecond: 1.6 };
+  function visitor(g, cx, cy, R, age) {
+    var share = age / VISITOR.seconds, step = age * VISITOR.stepsPerSecond * Math.PI;
+    g.save();
+    g.translate(cx + (1.25 - 2.5 * share) * R, cy + VISITOR.y * R - Math.abs(Math.sin(step)) * 0.025 * R);
+    g.rotate(Math.sin(step) * VISITOR.waddle);
+    Art.draw(g, "penguin", 0, 0, VISITOR.tall * R);
+    g.restore();
+  }
+
+  // draw the globe with its top-left at (x, y), w wide (its height is GLOBE_HEIGHT times w); t is seconds
   function draw(g, x, y, w, opts, scene, t, fonts) {
     var R = w * 0.46, cx = x + w / 2, cy = y + R + w * 0.03;
+    var look = scene.look || { x: 0, y: 0 }; // where you're looking, -1 to 1 each way
     var items = opts.items || [], windows = Math.max(1, opts.windows || 1), lit = Math.min(windows, opts.lit || 0);
 
     // glow behind the glass
-    var halo = g.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 1.35);
-    halo.addColorStop(0, "rgba(255,223,158,0.22)"); halo.addColorStop(1, "rgba(79,227,193,0)");
-    g.fillStyle = halo; g.beginPath(); g.arc(cx, cy, R * 1.35, 0, Math.PI * 2); g.fill();
+    var halo = g.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * HALO);
+    halo.addColorStop(0, "rgba(255,223,158,0.3)"); halo.addColorStop(0.85, "rgba(255,223,158,0.3)"); halo.addColorStop(1, "rgba(79,227,193,0)");
+    g.fillStyle = halo; g.beginPath(); g.arc(cx, cy, R * HALO, 0, Math.PI * 2); g.fill();
 
     g.save();
     g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.clip();
@@ -348,13 +329,16 @@
     g.fillStyle = sky; g.fillRect(cx - R, cy - R, R * 2, R * 2);
 
     // stars
+    layer(g, R, look, DEPTH.sky, function () {
     scene.stars.forEach(function (s) {
       g.globalAlpha = 0.45 + 0.45 * Math.sin(t * 1.5 + s.tw);
       g.fillStyle = C.ice; g.beginPath(); g.arc(cx + s.x * R, cy + s.y * R, s.s * R, 0, Math.PI * 2); g.fill();
     });
     g.globalAlpha = 1;
+    });
 
     // northern lights: two soft ribbons
+    layer(g, R, look, DEPTH.lights, function () {
     [[C.teal, 0, -0.42], [scene.hue > 0.5 ? C.rose : C.violet, 1.7, -0.3]].forEach(function (band) {
       var grad = g.createLinearGradient(cx - R, 0, cx + R, 0);
       grad.addColorStop(0, "rgba(0,0,0,0)"); grad.addColorStop(0.5, band[0]); grad.addColorStop(1, "rgba(0,0,0,0)");
@@ -373,57 +357,37 @@
       g.closePath(); g.fill(); g.restore();
     });
 
+    });
+
+    if (opts.star) layer(g, R, look, DEPTH.star, function () { // for every Bird Prints scale
+      g.shadowColor = C.frost; g.shadowBlur = R * (0.13 + 0.04 * Math.sin(t * 1.8));
+      Art.draw(g, "star-of-david", cx + SKY_STAR.x * R, cy + (SKY_STAR.y + SKY_STAR.tall / 2) * R, SKY_STAR.tall * R);
+    });
+
     // snowy hills
     function hill(dx, dy, rx, ry, top, bottom) {
       var grad = g.createLinearGradient(0, cy + (dy - ry) * R, 0, cy + (dy + ry) * R);
       grad.addColorStop(0, top); grad.addColorStop(1, bottom);
       g.fillStyle = grad; g.beginPath(); g.ellipse(cx + dx * R, cy + dy * R, rx * R, ry * R, 0, 0, Math.PI * 2); g.fill();
     }
+    layer(g, R, look, DEPTH.hills, function () {
     hill(-0.55, 0.62, 0.8, 0.35, "#cfe0f7", "#8fa9cf");
     hill(0.6, 0.66, 0.75, 0.33, "#d7e6fa", "#93acd2");
-    hill(0, 0.92, 1.2, 0.5, "#f4f8ff", "#b9cbe6");
-
-    // trees
-    scene.trees.forEach(function (tr) {
-      var bx = cx + tr.x * R, by = cy + tr.y * R, s = tr.s * R;
-      for (var k = 0; k < 3; k++) {
-        var ty = by - k * s * 0.55, tw = s * (0.75 - k * 0.18);
-        g.fillStyle = k % 2 ? C.pineHi : C.pine;
-        g.beginPath(); g.moveTo(bx, ty - s * 0.75); g.lineTo(bx - tw, ty); g.lineTo(bx + tw, ty); g.closePath(); g.fill();
-        g.fillStyle = "rgba(238,246,255,0.85)";
-        g.beginPath(); g.moveTo(bx, ty - s * 0.75); g.lineTo(bx - tw * 0.35, ty - s * 0.48); g.lineTo(bx + tw * 0.35, ty - s * 0.48); g.closePath(); g.fill();
-      }
     });
 
-    // the little concert hall: one window per stop, lit for each one done
-    var hw = R * 0.62, hh = R * 0.3, hx = cx - hw / 2, hy = cy + R * 0.22;
-    g.fillStyle = "#2b2f5c"; g.fillRect(hx, hy, hw, hh);
-    g.fillStyle = "#3a3f78"; g.fillRect(hx, hy, hw, hh * 0.14);
-    g.fillStyle = "#23264a";
-    g.beginPath(); g.moveTo(hx - hw * 0.08, hy); g.lineTo(cx, hy - hh * 0.75); g.lineTo(hx + hw * 1.08, hy); g.closePath(); g.fill();
-    g.fillStyle = C.ice; // snow on the roof
-    g.beginPath(); g.moveTo(hx - hw * 0.1, hy + 1); g.lineTo(cx, hy - hh * 0.8); g.lineTo(hx + hw * 1.1, hy + 1);
-    g.lineTo(hx + hw * 0.95, hy - hh * 0.06); g.lineTo(cx, hy - hh * 0.6); g.lineTo(hx + hw * 0.05, hy - hh * 0.06); g.closePath(); g.fill();
-    // a round window in the gable with a note in it
-    g.fillStyle = lit ? C.frost : "#1a1d3c";
-    g.beginPath(); g.arc(cx, hy - hh * 0.28, hh * 0.15, 0, Math.PI * 2); g.fill();
-    var perRow = windows > 6 ? Math.ceil(windows / 2) : windows, rows = Math.ceil(windows / perRow);
-    var ww = hw / (perRow * 1.6 + 0.6), wh = Math.min(hh * 0.62 / rows, ww * 1.5), gap = (hw - perRow * ww) / (perRow + 1);
-    for (var i = 0; i < windows; i++) {
-      var row = Math.floor(i / perRow), col = i % perRow;
-      var wx = hx + gap + col * (ww + gap), wy = hy + hh * 0.22 + row * (wh + hh * 0.06);
-      g.save();
-      if (i < lit) {
-        g.shadowColor = C.frost; g.shadowBlur = ww * 1.4;
-        g.fillStyle = 0.85 + 0.15 * Math.sin(t * 2 + i) > 0.9 ? C.goldHi : C.frost;
-      } else g.fillStyle = "#151834";
-      g.fillRect(wx, wy, ww, wh);
-      g.restore();
-    }
-    g.fillStyle = "#151834"; g.fillRect(cx - ww * 0.55, hy + hh * 0.98 - wh * 0.9, ww * 1.1, wh * 0.9);
+    // trees, the finch when it's behind the church, then the church
+    layer(g, R, look, DEPTH.trees, function () {
+      scene.trees.forEach(function (tr, i) { Art.draw(g, i % 2 ? "tree-slim" : "tree-wide", cx + tr.x * R, cy + (tr.y + 0.06) * R, tr.s * TREE_TALL * R); });
+    });
+    var bird = items.indexOf("bird") >= 0 && scene.perch ? finchAt(scene.perch, cx, cy, R, scene, t) : null; // the perch is from the last frame
+    if (bird && bird.behind) drawFinch(g, bird);
+    layer(g, R, look, DEPTH.ground, function () { hill(0, 0.96, 1.3, 0.5, "#f4f8ff", "#b9cbe6"); });
+    layer(g, R, look, DEPTH.church, function () { church(g, cx, cy, R, windows, lit, t); });
 
-    // keepsakes standing in the snow around the hall, in spots that depend on the seed
-    drawKeepsakes(g, cx, cy, R, items, opts.instrument, t, rng(String(opts.seed || "pcyo") + ":keepsakes"));
+    // keepsakes standing in the snow in front of the church, in spots that depend on the seed
+    scene.perch = drawKeepsakes(g, cx, cy, R, items, opts.instrument, t, rng(String(opts.seed || "pcyo") + ":keepsakes"), look);
+    if (scene.perch && !(bird && bird.behind)) drawFinch(g, bird || finchAt(scene.perch, cx, cy, R, scene, t));
+    if (scene.visitorAge !== undefined && scene.visitorAge < VISITOR.seconds) visitor(g, cx, cy, R, scene.visitorAge);
 
     // falling snow
     g.fillStyle = "rgba(255,255,255,0.92)";
@@ -440,39 +404,46 @@
 
     g.restore(); // end of the inside
 
-    // the glass: a rim, a shine and a reflection
-    g.save();
-    g.strokeStyle = "rgba(255,255,255,0.6)"; g.lineWidth = Math.max(1.5, R * 0.012);
-    g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
-    var shine = g.createRadialGradient(cx - R * 0.42, cy - R * 0.5, 0, cx - R * 0.42, cy - R * 0.5, R * 0.55);
-    shine.addColorStop(0, "rgba(255,255,255,0.32)"); shine.addColorStop(1, "rgba(255,255,255,0)");
-    g.fillStyle = shine; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = "rgba(255,255,255,0.35)"; g.lineWidth = R * 0.03; g.lineCap = "round";
-    g.beginPath(); g.arc(cx, cy, R * 0.86, Math.PI * 1.12, Math.PI * 1.38); g.stroke();
-    g.restore();
-
-    // the golden base and its plate
-    var by0 = cy + R * 0.8, bh = w * 1.13 - (by0 - y), topW = R * 1.25, botW = R * 1.6;
-    var gold = g.createLinearGradient(0, by0, 0, by0 + bh);
-    gold.addColorStop(0, C.goldHi); gold.addColorStop(0.35, C.gold); gold.addColorStop(1, C.goldInk);
-    g.save();
-    g.shadowColor = "rgba(255,223,158,0.55)"; g.shadowBlur = R * 0.2;
-    g.fillStyle = gold;
-    g.beginPath(); g.moveTo(cx - topW / 2, by0); g.lineTo(cx + topW / 2, by0);
-    g.lineTo(cx + botW / 2, by0 + bh * 0.82); g.quadraticCurveTo(cx + botW / 2, by0 + bh, cx + botW / 2 - bh * 0.18, by0 + bh);
-    g.lineTo(cx - botW / 2 + bh * 0.18, by0 + bh); g.quadraticCurveTo(cx - botW / 2, by0 + bh, cx - botW / 2, by0 + bh * 0.82);
-    g.closePath(); g.fill();
-    g.restore();
+    // the wooden base, then the glass in front of it
+    var base = Art.shown("globe-base");
+    if (base) {
+      var baseWide = BASE.wide * R, baseTop = cy + BASE.top * R;
+      g.save(); g.beginPath(); g.rect(x, y, w, w * GLOBE_HEIGHT); g.arc(cx, cy, R, 0, Math.PI * 2, true); g.clip("evenodd"); // only outside the glass
+      g.imageSmoothingQuality = "high"; g.drawImage(base, cx - baseWide / 2, baseTop, baseWide, y + w * GLOBE_HEIGHT - baseTop);
+      g.restore();
+    }
+    glass(g, cx, cy, R, look);
     if (opts.plate) {
-      var pw = R * 1.3, ph = bh * 0.42, px0 = cx - pw / 2, py0 = by0 + bh * 0.34;
-      g.fillStyle = "#1b1440"; roundRect(g, px0, py0, pw, ph, ph * 0.25); g.fill();
-      g.strokeStyle = C.goldHi; g.lineWidth = Math.max(1, R * 0.008); g.stroke();
-      g.fillStyle = C.frost; g.textAlign = "center"; g.textBaseline = "middle";
-      var fs = ph * 0.5;
+      var pw = R * PLATE.wide, ph = R * PLATE.tall, px0 = cx - pw / 2, py0 = cy + R * PLATE.middle - ph / 2;
+      var brass = g.createLinearGradient(px0, py0, px0 + pw, py0 + ph);
+      brass.addColorStop(0, "#f7d774"); brass.addColorStop(0.45, "#ffeeb0"); brass.addColorStop(0.55, "#f3cb5c"); brass.addColorStop(1, "#e2b03c");
+      g.fillStyle = brass; roundRect(g, px0, py0, pw, ph, ph * 0.5); g.fill();
+      g.strokeStyle = "#7a4a12"; g.lineWidth = Math.max(1, R * 0.01); g.stroke();
+      g.fillStyle = "#3a1d05"; g.textAlign = "center"; g.textBaseline = "middle";
+      var fs = ph * 0.62;
       g.font = "700 " + fs + "px " + ((fonts && fonts.body) || "sans-serif");
       while (g.measureText(opts.plate).width > pw * 0.9 && fs > 6) { fs -= 1; g.font = "700 " + fs + "px " + ((fonts && fonts.body) || "sans-serif"); }
       g.fillText(opts.plate, cx, py0 + ph / 2 + fs * 0.05);
     }
+  }
+
+  // the base's picture and its name plate, in fractions of the radius, from the middle of the glass
+  var BASE = { wide: 1.62, top: 0.69 };
+  var PLATE = { wide: 1.1, tall: 0.17, middle: 1.14 };
+  // a ball of glass: darker toward its edge, a bright rim, and two window reflections that slide as you look around
+  function glass(g, cx, cy, R, look) {
+    g.save();
+    var edge = g.createRadialGradient(cx, cy, R * 0.72, cx, cy, R);
+    edge.addColorStop(0, "rgba(150,190,240,0)"); edge.addColorStop(0.8, "rgba(140,180,235,0.22)"); edge.addColorStop(1, "rgba(200,225,255,0.5)");
+    g.fillStyle = edge; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "rgba(235,245,255,0.75)"; g.lineWidth = Math.max(1.2, R * 0.01); g.stroke();
+    var slide = look.x * 0.12, shine = g.createLinearGradient(cx - R, cy - R, cx - R * 0.2, cy);
+    shine.addColorStop(0, "rgba(255,255,255,0.75)"); shine.addColorStop(1, "rgba(255,255,255,0.12)"); g.fillStyle = shine;
+    [[1.03, 1.12], [1.135, 1.22]].forEach(function (pane) {
+      g.beginPath(); g.arc(cx, cy, R * 0.93, Math.PI * (pane[0] + slide), Math.PI * (pane[1] + slide));
+      g.arc(cx, cy, R * 0.8, Math.PI * (pane[1] + slide), Math.PI * (pane[0] + slide), true); g.closePath(); g.fill();
+    });
+    g.restore();
   }
 
   function roundRect(g, x, y, w, h, r) {
@@ -528,6 +499,7 @@
       s.life -= dt / GLITTER_SECONDS;
       return s.life > 0;
     });
+    if (scene.visitorAge !== undefined) scene.visitorAge += dt;
     if (scene.storm > 0) { scene.storm = Math.max(0, scene.storm - dt); scene.stormAge = (scene.stormAge || 0) + dt; }
   }
 
@@ -559,23 +531,44 @@
     return { title: cs(".yir-title", "Georgia, serif"), body: cs(".yir", "system-ui, sans-serif") };
   }
 
+  var SWAY = { speed: 0.45, reach: 0.5, follow: 4 };       // looking around by itself, and how quickly the view follows
+  var TILT_DEGREES = 25, HELD_AT_DEGREES = 45;             // tilting the phone this far looks all the way; how phones are held
+  var SHARPEST = 2;                                        // pixels per CSS pixel at most: more only slows phones down
   function mount(canvas, opts) {
     var g = canvas.getContext("2d");
     var scene = layout(opts), fonts = fontsFrom(canvas), running = true, last = 0, t0 = performance.now();
     var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     function size() {
-      var dpr = Math.min(window.devicePixelRatio || 1, 3), w = canvas.clientWidth || 288;
-      canvas.width = Math.round(w * dpr); canvas.height = Math.round(w * 1.13 * dpr);
+      var dpr = Math.min(window.devicePixelRatio || 1, SHARPEST), w = canvas.clientWidth || 288;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(w * GLOBE_HEIGHT * dpr);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       return w;
     }
     var w = size();
+    scene.look = { x: 0, y: 0 }; scene.calm = still;
+    var wanted = null;                                   // where the family is looking; null: let it sway by itself
+    function lookAround(dt, t) {
+      var to = wanted || { x: Math.sin(t * SWAY.speed) * SWAY.reach, y: 0 }, share = Math.min(1, dt * SWAY.follow);
+      scene.look.x += (to.x - scene.look.x) * share; scene.look.y += (to.y - scene.look.y) * share;
+    }
+    function aim(x, y) { wanted = { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) }; if (still) { scene.look = wanted; requestAnimationFrame(frame); } }
+    function onMove(e) { var box = canvas.getBoundingClientRect(); aim((e.clientX - box.left) / box.width * 2 - 1, (e.clientY - box.top) / box.height * 2 - 1); }
+    function onLeave() { wanted = null; }
+    function onTilt(e) { if (e.gamma !== null && !still) aim(e.gamma / TILT_DEGREES, (e.beta - HELD_AT_DEGREES) / TILT_DEGREES); }
+    canvas.addEventListener("pointermove", onMove); canvas.addEventListener("pointerleave", onLeave); canvas.addEventListener("pointercancel", onLeave);
+    // phones that share their tilt without asking first (iPhones ask, so there it's dragging only)
+    var tilts = window.DeviceOrientationEvent && !window.DeviceOrientationEvent.requestPermission;
+    if (tilts) window.addEventListener("deviceorientation", onTilt);
+    Art.load(SCENERY.concat(picturesFor(opts.items || [], opts.instrument), opts.star ? ["star-of-david"] : [])).then(function () {
+      if (still) { requestAnimationFrame(frame); requestAnimationFrame(frame); } // twice: the finch needs to know where its birdhouse is
+    });
     function frame(now) {
       if (!running) return;
       var t = (now - t0) / 1000, dt = Math.min(0.05, (now - (last || now)) / 1000);
       last = now;
-      if (!still) step(scene, dt);
-      g.clearRect(0, 0, w, w * 1.13);
+      if (!still) { step(scene, dt); lookAround(dt, t); }
+      scene.now = t;
+      g.clearRect(0, 0, w, w * GLOBE_HEIGHT);
       var tilt = still ? 0 : wobbleAngle(scene);
       g.save();
       if (tilt) { g.translate(w / 2, w * 1.1); g.rotate(tilt); g.translate(-w / 2, -w * 1.1); } // rock on the base
@@ -595,30 +588,32 @@
           return;
         }
         startStorm(scene);
+        scene.finchLeaves = scene.now;
+        scene.shakes = (scene.shakes || 0) + 1;
+        if (scene.shakes % VISITOR.shakes === 0) scene.visitorAge = 0;
       },
-      stop: function () { running = false; window.removeEventListener("resize", onResize); }
+      stop: function () { running = false; window.removeEventListener("resize", onResize); window.removeEventListener("deviceorientation", onTilt); }
     };
   }
 
-  // a little music-box chime for a shake (Web Audio; quiet, and silent where sound isn't allowed)
-  var audio;
-  function chime() {
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    try {
-      audio = audio || new AC(); audio.resume();
-      [1046.5, 1318.5, 1568, 2093, 1568, 1318.5, 1760].forEach(function (f, i) {
-        var o = audio.createOscillator(), v = audio.createGain(), at = audio.currentTime + 0.03 + i * 0.11;
-        o.type = "sine"; o.frequency.value = f;
-        v.gain.setValueAtTime(0.0001, at); v.gain.exponentialRampToValueAtTime(0.12, at + 0.01);
-        v.gain.exponentialRampToValueAtTime(0.0001, at + 0.8);
-        o.connect(v); v.connect(audio.destination); o.start(at); o.stop(at + 0.85);
-      });
-    } catch (e) { /* no sound, no harm */ }
+  // a little music-box chime for a shake, played into `output` (the page's audio, so the page can stop it)
+  function chime(audio, output) {
+    if (!audio) return;
+    [1046.5, 1318.5, 1568, 2093, 1568, 1318.5, 1760].forEach(function (f, i) {
+      var o = audio.createOscillator(), v = audio.createGain(), at = audio.currentTime + 0.03 + i * 0.11;
+      o.type = "sine"; o.frequency.value = f;
+      v.gain.setValueAtTime(0.0001, at); v.gain.exponentialRampToValueAtTime(0.12, at + 0.01);
+      v.gain.exponentialRampToValueAtTime(0.0001, at + 0.8);
+      o.connect(v); v.connect(output); o.start(at); o.stop(at + 0.85);
+    });
   }
 
+  var CARD_GLOBE = 700, CARD_TOP = 240; // the globe's width and place on the shared picture
   // the picture to share: the globe on a night sky, with a few words and where it's from
   function card(opts) {
+    return Art.load(SCENERY.concat(picturesFor(opts.items || [], opts.instrument), ["star-of-david"])).then(function () { return paintCard(opts); });
+  }
+  function paintCard(opts) {
     var W = 1080, H = 1350, cv = document.createElement("canvas");
     cv.width = W; cv.height = H;
     var g = cv.getContext("2d"), scene = layout(opts), fonts = opts.fonts || fontsFrom(document.querySelector(".yir"));
@@ -642,8 +637,11 @@
     g.shadowColor = "rgba(155,140,255,0.8)"; g.shadowBlur = 30;
     g.fillText(opts.title || "", W / 2, 200);
     g.shadowBlur = 0;
-    draw(g, (W - 760) / 2, 245, 760, opts, scene, 0.8, fonts);
-    var yy = 245 + 760 * 1.13 + 70;
+    scene.calm = true;
+    draw(document.createElement("canvas").getContext("2d"), 0, 0, CARD_GLOBE, opts, scene, 0.8, fonts); // a first pass finds the finch's perch
+    if (scene.perch) { scene.perch.x += (W - CARD_GLOBE) / 2; scene.perch.y += CARD_TOP; }
+    draw(g, (W - CARD_GLOBE) / 2, CARD_TOP, CARD_GLOBE, opts, scene, 0.8, fonts);
+    var yy = CARD_TOP + CARD_GLOBE * GLOBE_HEIGHT + 70;
     (opts.lines || []).forEach(function (line, k) {
       g.fillStyle = k === 0 ? C.frost : C.ice;
       g.font = (k === 0 ? "700 38px " : "600 40px ") + fonts.body;

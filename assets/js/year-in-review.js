@@ -4,6 +4,7 @@
   Needs assets/js/gamecode.js (PCYOGameCode) and assets/js/snow-globe.js (PCYOSnowGlobe) loaded first. Styles: assets/ananke/css/year-in-review.css.
 
   Screens: start (arrive by link with ?c=…, or pick a group) → your year (the stops) → a stop (its activity) → the globe.
+  More Games (moreScreen) has every class's games; it opens once all the windows are lit, or at /game/?more.
   Progress is kept in this browser only (localStorage), under the code, or under the group without one.
   Sounds: short clips of our students (static/media) where a tune has one, else notes played with the Web Audio API.
   Videos: clips of our own concerts (static/media) and YouTube embeds (youtube-nocookie.com). Nothing is recorded or
@@ -36,7 +37,11 @@
   var COUNT_TOLERANCE = 0.3; // how far from beat ONE (in beats) still counts as "right on"
   var COUNT_TICK_MS = 40;      // how often the count on screen updates
   var RHYTHM_SLACK = 1.25;    // the long notes must be this much longer than the short ones
+  var STRING_NOTE_SECONDS = 1.2; // how long an open string sounds when it's tapped
   var ICICLE_NOTE_SECONDS = 1.4; // how long each open string sounds in the icicle game
+  var BIRD_NOTE_SECONDS = 0.7, BIRD_NOTE_BRIGHTEST = 700; // Bird Prints: how long a note sounds, and its filter's floor in Hz
+  var YOUTUBE = "https://www.youtube-nocookie.com";
+  var PLUCK_WAIT_MS = 4000, PLUCK_RING_SECONDS = 0.5; // a plucked tune: how long to wait for its notes, and let the last one ring
   var CLIP_SAFETY_SECONDS = 45;  // a tune clip that hasn't ended by now (stalled download) counts as finished
 
   // ---------- small helpers ----------
@@ -62,6 +67,7 @@
     else el.appendChild(typeof c === "string" || typeof c === "number" ? document.createTextNode(String(c)) : c);
   }
   function show() { // replace the screen, and move focus to its heading for screen readers and keyboards
+    stopSound();
     root.textContent = "";
     for (var i = 0; i < arguments.length; i++) add(root, arguments[i]);
     var head = root.querySelector("h1, h2");
@@ -94,52 +100,112 @@
     return 440 * Math.pow(2, n / 12);
   }
   // a soft bowed-string-like tone at time `at` (seconds on the audio clock)
-  function tone(hz, at, seconds, loud) {
+  // `brightest`: the least the tone's filter lets through, so a phone's small speaker can play very low notes
+  function tone(hz, at, seconds, loud, brightest) {
     var a = ctx();
     if (!a) return;
     var osc = a.createOscillator(), filter = a.createBiquadFilter(), gain = a.createGain();
     osc.type = "sawtooth";
     osc.frequency.value = hz;
     filter.type = "lowpass";
-    filter.frequency.value = Math.min(hz * 4, 3500);
+    filter.frequency.value = Math.max(brightest || 0, Math.min(hz * 4, 3500));
     var peak = loud || 0.18;
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.exponentialRampToValueAtTime(peak, at + 0.04);
     gain.gain.setValueAtTime(peak, at + Math.max(0.05, seconds - 0.08));
     gain.gain.exponentialRampToValueAtTime(0.0001, at + seconds);
-    osc.connect(filter); filter.connect(gain); gain.connect(a.destination);
+    osc.connect(filter); filter.connect(gain); gain.connect(output());
     osc.start(at); osc.stop(at + seconds + 0.02);
   }
+  // one note of an instrument: a real plucked string where we have recordings (violin_notes in the data), else our own tone
+  function hasRecordings(kind) { return D.violin_notes.instruments.indexOf(kind) >= 0; }
+  function readyNotes(kind) { if (hasRecordings(kind)) window.PCYOViolinNotes.prepare(D.violin_notes); }
+  function playNote(kind, hz, seconds, loud, brightest) {
+    var a = ctx();
+    if (!a || (hasRecordings(kind) && window.PCYOViolinNotes.play(a, hz, output()))) return;
+    tone(hz, a.currentTime, seconds, loud, brightest);
+  }
   function click(at, accent) { tone(accent ? 1760 : 1175, at, 0.06, accent ? 0.3 : 0.18); }
-  // play a tune from data/year-in-review.yaml: its `clip:` (a short recording of our students) when it has one,
-  // else its typed `notes:`, which are also the fallback if the clip can't load or play; calls done() at the end
-  function playTune(key, done, limit) {
-    var t = D.tunes[key];
-    if (t && t.clip && !limit) {
-      var clip = new Audio(t.clip), finished = false;
-      var finish = function () { if (!finished) { finished = true; if (done) done(); } };
-      var fallBack = function () { if (!finished) { finished = true; playNotes(key, done, limit); } };
-      clip.addEventListener("ended", finish);
-      clip.addEventListener("error", fallBack);
-      setTimeout(finish, CLIP_SAFETY_SECONDS * 1000); // a stalled clip mustn't leave its button on "Playing…"
-      var playing = clip.play();
-      if (playing && playing.catch) playing.catch(fallBack);
+  // ---------- one thing plays at a time, and everything can be stopped ----------
+  // All the game's sounds go through output(). Music (a tune, the count-in, Bird Prints' Show me) starts with
+  // startSound(whenStopped); stopSound() silences everything and calls whenStopped, whether the music ended by itself,
+  // its Stop button was pressed, other music started, or the family went to another screen (show() calls it).
+  var outlet = null, onStop = null;
+  var STOP_FADE_SECONDS = 0.015, STOP_CLEANUP_MS = 150; // a very quick fade, so stopping doesn't click
+  function output() {
+    if (!outlet) { outlet = ctx().createGain(); outlet.connect(audio.destination); }
+    return outlet;
+  }
+  function stopSound() {
+    var last = outlet, after = onStop;
+    outlet = null; onStop = null;
+    if (last) {
+      last.gain.setTargetAtTime(0, audio.currentTime, STOP_FADE_SECONDS);
+      setTimeout(function () { last.disconnect(); }, STOP_CLEANUP_MS);
+    }
+    if (after) after();
+  }
+  function startSound(whenStopped) { stopSound(); pauseVideos(); onStop = whenStopped; }
+  function pauseVideos(except) { // our concert clips, and any YouTube video that's open (`except`: one that may go on)
+    root.querySelectorAll("video").forEach(function (video) { if (video !== except) video.pause(); });
+    root.querySelectorAll(".yir-video__frame").forEach(function (frame) {
+      if (frame !== except) tellYouTube(frame, { event: "command", func: "pauseVideo", args: [] });
+    });
+  }
+  // YouTube's players say when they start, once asked to ("listening"); then whatever else is playing makes way
+  var YOUTUBE_PLAYING = 1;
+  function tellYouTube(frame, message) { if (frame.contentWindow) frame.contentWindow.postMessage(JSON.stringify(message), YOUTUBE); }
+  window.addEventListener("message", function (e) {
+    if (e.origin !== YOUTUBE) return;
+    var news;
+    try { news = JSON.parse(e.data); } catch (err) { return; }
+    if (!news || !news.info || news.info.playerState === undefined) return;
+    root.querySelectorAll(".yir-video__frame").forEach(function (frame) {
+      if (frame.contentWindow !== e.source) return;
+      var plays = news.info.playerState === YOUTUBE_PLAYING, started = plays && !frame.dataset.plays;
+      frame.dataset.plays = plays ? "yes" : "";
+      if (started) videoStarted(frame);
+    });
+  });
+  function videoStarted(video) { stopSound(); pauseVideos(video); }
+
+  // play a tune from data/year-in-review.yaml: its `clip:` (a short recording) when it has one, else its typed
+  // `notes:`, which are also the fallback if the clip can't load or play; calls done() when it ends or is stopped
+  function playTune(key, done) {
+    var t = D.tunes[key], clip = null, timer = null, stopped = false;
+    startSound(function () {
+      stopped = true; clearTimeout(timer);
+      if (clip) clip.pause();
+      done();
+    });
+    function playNotes() { // the typed notes, played by the browser
+      var a = ctx();
+      if (stopped) return;
+      clearTimeout(timer); timer = clip = null;
+      if (!t || !t.notes || !a) { stopSound(); return; } // a clip may have no typed notes to fall back on
+      var beat = 60 / t.tempo, at = a.currentTime + 0.08;
+      t.notes.trim().split(/\s+/).forEach(function (n) {
+        var parts = n.split(":"), len = parseFloat(parts[1]) * beat;
+        if (!t.plucked || !window.PCYOViolinNotes.play(a, freq(parts[0]), output(), at)) tone(freq(parts[0]), at, len * 0.92);
+        at += len;
+      });
+      timer = setTimeout(stopSound, (at - a.currentTime + (t.plucked ? PLUCK_RING_SECONDS : 0)) * 1000);
+    }
+    if (t && t.plucked) { // wait for the recorded notes, but not for long: without them it plays the computer's tones
+      ctx(); // wakes the sound while we're still inside the tap
+      timer = setTimeout(playNotes, PLUCK_WAIT_MS);
+      var asked = timer;
+      window.PCYOViolinNotes.prepare(D.violin_notes).then(function () { if (timer === asked) playNotes(); });
       return;
     }
-    playNotes(key, done, limit);
-  }
-  function playNotes(key, done, limit) { // the typed notes, played by the browser
-    var t = D.tunes[key], a = ctx();
-    if (!t || !t.notes || !a) { if (done) done(); return; } // a clip may have no typed notes to fall back on
-    var beat = 60 / t.tempo, at = a.currentTime + 0.08;
-    var notes = t.notes.trim().split(/\s+/);
-    if (limit) notes = notes.slice(0, limit);
-    notes.forEach(function (n) {
-      var parts = n.split(":"), len = parseFloat(parts[1]) * beat;
-      tone(freq(parts[0]), at, len * 0.92);
-      at += len;
-    });
-    if (done) setTimeout(done, (at - a.currentTime) * 1000);
+    if (!t || !t.clip) { playNotes(); return; }
+    clip = new Audio(t.clip);
+    clip.addEventListener("ended", function () { if (!stopped) stopSound(); });
+    var failed = false, fallBack = function () { if (!failed) { failed = true; playNotes(); } };
+    clip.addEventListener("error", fallBack);
+    timer = setTimeout(stopSound, CLIP_SAFETY_SECONDS * 1000); // a stalled clip mustn't leave its button on Stop
+    var starting = clip.play();
+    if (starting && starting.catch) starting.catch(fallBack);
   }
   function applause() { // a short burst of noise for the bow
     var a = ctx();
@@ -148,13 +214,24 @@
     for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2) * (Math.random() < 0.3 ? 1 : 0.2);
     var src = a.createBufferSource(), g = a.createGain();
     g.gain.value = 0.25;
-    src.buffer = buf; src.connect(g); g.connect(a.destination); src.start();
+    src.buffer = buf; src.connect(g); g.connect(output()); src.start();
   }
-  function playButton(key, label) {
+  // ♪ Play, which turns into ■ Stop while its tune plays. `spoken`: what a screen reader calls it, when the label isn't enough
+  function playButton(key, label, spoken) {
+    var playing = false;
+    if (D.tunes[key] && D.tunes[key].plucked) window.PCYOViolinNotes.prepare(D.violin_notes); // so it can start right away
     var b = h("button", { type: "button", class: "yir-play", onclick: function () {
-      b.disabled = true; b.textContent = L.playing;
-      playTune(key, function () { b.disabled = false; b.textContent = label || L.play; });
-    } }, label || L.play);
+      if (playing) { stopSound(); return; }
+      look(true);
+      playTune(key, function () { look(false); });
+    } });
+    function look(on) {
+      playing = on;
+      b.classList.toggle("yir-play--playing", on);
+      b.textContent = on ? L.stop : label || L.play;
+      if (spoken) b.setAttribute("aria-label", on ? L.stop : spoken);
+    }
+    look(false);
     return b;
   }
 
@@ -170,11 +247,12 @@
   // until it's played (preload none, with a still picture first)
   function concertVideo(clip) {
     return h("video", { class: "yir-concert-video", src: clip.src, poster: clip.poster || null, controls: true,
-      playsinline: true, preload: "none", "aria-label": clip.title || L.concert_video });
+      playsinline: true, preload: "none", onplay: function (e) { videoStarted(e.currentTarget); }, "aria-label": clip.title || L.concert_video });
   }
   function videoFrame(videoId, title) { // a YouTube video, from youtube-nocookie.com
     return h("iframe", { class: "yir-video__frame", title: title, allowfullscreen: "", loading: "lazy",
-      src: "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(videoId) + "?rel=0",
+      onload: function (e) { tellYouTube(e.currentTarget, { event: "listening" }); },
+      src: YOUTUBE + "/embed/" + encodeURIComponent(videoId) + "?rel=0&enablejsapi=1", // enablejsapi: so the page can pause it
       allow: "encrypted-media; picture-in-picture; fullscreen" });
   }
 
@@ -183,8 +261,27 @@
   // what a keepsake is called: "A sleigh bell", or "Your cello" for the player's own instrument
   function keepsakeName(key, player) {
     var name = (D.keepsakes || {})[key] || L.keepsake_unknown;
-    var ins = player.instrument && D.instruments[player.instrument] ? D.instruments[player.instrument].name.toLowerCase() : L.instrument_unknown;
+    var own = instrumentOf(player), ins = D.instruments[own] ? D.instruments[own].name.toLowerCase() : L.instrument_unknown;
     return name.replace("{instrument}", ins);
+  }
+  // the player's instrument: from their code, or the one they picked in Bird Prints (kept with their progress)
+  function instrumentOf(player) { return player.instrument || load(progressKey(player), {}).instrument || ""; }
+  // Bird Prints: the scales an activity offers on an instrument, the ones this player finished on it, and whether
+  // that's all of them (which puts a Star of David in the globe)
+  function scalesFor(activity, kind) {
+    return activity.scales.filter(function (scale) { return D.bird_prints.instruments[kind].scales[scale]; });
+  }
+  function scalesPlayed(player, kind) { return (load(progressKey(player), {}).scales || {})[kind] || []; }
+  function playedEveryScale(player, activity, kind) {
+    var played = scalesPlayed(player, kind);
+    return scalesFor(activity, kind).every(function (scale) { return played.indexOf(scale) >= 0; });
+  }
+  function hasStar(player, track) { // for the globe, which doesn't know which stop Bird Prints is
+    var kind = instrumentOf(player);
+    return track.stops.some(function (s) {
+      var a = s.activity, plays = a.instruments && a.instruments.length === 1 ? a.instruments[0] : kind;
+      return a.kind === "bird_prints" && !!D.bird_prints.instruments[plays] && playedEveryScale(player, a, plays);
+    });
   }
   function trackOf(key) { // a track's own stops, following same_as
     var t = D.tracks[key];
@@ -245,6 +342,30 @@
     if (!stop.events || !player.code) return null;
     return stop.events.some(function (k) { var b = bitOf(k); return b >= 0 && GC.tookPart(player, b); });
   }
+  // ---------- More Games: every class's games, whose keepsakes go on a shelf beside the globe ----------
+  // Progress is kept apart from the player's own year, so nothing here changes their windows, globe or instrument: the
+  // activities get a stand-in player, with a code of its own and no instrument (so every game asks which one to play).
+  var MORE_LINK = /[?&]more\b/;
+  function morePlayer(player) { return { code: (player.code || "group-" + (player.track || "guest")) + "-more", track: player.track, instrument: "" }; }
+  function moreGames() { return D.more_games.groups.reduce(function (all, group) { return all.concat(group.games); }, []); }
+  function wonGames(player) {
+    var done = load(progressKey(morePlayer(player)), { done: {} }).done;
+    return moreGames().filter(function (game) { return done[game.key]; });
+  }
+  function moreIsOpen(player) { // once every window is lit, or a game has been won (from the link)
+    var prog = load(progressKey(player), { done: {} });
+    return wonGames(player).length > 0 || trackFor(player).stops.every(function (s) { return prog.done[s.key]; });
+  }
+  function activityOf(game) { // the stop's activity it borrows, in that town's version, with this game's own words on top
+    var out = {}, source = {};
+    if (game.from) {
+      var at = game.from.split("/");
+      D.tracks[at[0]].stops.forEach(function (s) { if (s.key === at[1]) source = forTown(s, game.town).activity; });
+    }
+    [source, game.activity || {}].forEach(function (o) { for (var f in o) out[f] = o[f]; });
+    return out;
+  }
+
   function progressKey(player) { return "pcyo-yir-" + D.edition + "-" + (player.code || "group-" + player.track); }
 
   // ---------- screens ----------
@@ -315,7 +436,7 @@
         var done = !!prog.done[s.key];
         return h("li", null, h("button", { type: "button", class: "yir-window" + (done ? " yir-window--lit" : ""),
           onclick: function () { stopScreen(player, i); } },
-          h("span", { class: "yir-window__icon", "aria-hidden": "true" }, done ? window.PCYOSnowGlobe.icon(s.keepsake, 44, player.instrument) : "❄"),
+          h("span", { class: "yir-window__icon", "aria-hidden": "true" }, done ? window.PCYOSnowGlobe.icon(s.keepsake, 44, instrumentOf(player)) : "❄"),
           h("span", { class: "yir-window__text" },
             h("span", { class: "yir-window__when" }, s.when),
             h("span", { class: "yir-window__title" }, s.title),
@@ -324,6 +445,7 @@
       })),
       h("div", { class: "yir-actions" },
         h("button", { type: "button", class: "yir-button", onclick: function () { globeScreen(player); } }, L.globe_open),
+        moreIsOpen(player) ? h("button", { type: "button", class: "yir-button", onclick: function () { moreScreen(player); } }, L.more_open) : null,
         // Play again: forget this player's saved progress (lit windows, ticks, favorite, plate name; asks first)
         (lit || prog.favorite || prog.plate || (prog.ticks && Object.keys(prog.ticks).length)) ? h("button", { type: "button", class: "yir-link", onclick: function () {
           if (!window.confirm(L.play_again_confirm)) return;
@@ -343,8 +465,7 @@
       if (oldRow) oldRow.replaceWith(windowRow(player, track, index)); // the new window lights up
       after.textContent = "";
       add(after, [
-        h("p", { class: "yir-keepsake" }, h("span", { class: "yir-keepsake__icon", "aria-hidden": "true" },
-          window.PCYOSnowGlobe.icon(stop.keepsake, 64, player.instrument)), h("span", null, L.keepsake.replace("{name}", keepsakeName(stop.keepsake, player)))),
+        wonLine(stop.keepsake, L.keepsake, player),
         stop.activity.then ? h("p", { class: "yir-then" }, stop.activity.then) : null,
         h("div", { class: "yir-actions" },
           index + 1 < track.stops.length
@@ -364,6 +485,84 @@
       stop.photo ? stopPhoto(stop.photo) : null,
       make ? make(stop.activity, player, finished) : null,
       after));
+  }
+
+  function wonLine(keepsake, words, player) { // "A sleigh bell goes in your globe!", with its picture
+    return h("p", { class: "yir-keepsake" }, h("span", { class: "yir-keepsake__icon", "aria-hidden": "true" },
+      window.PCYOSnowGlobe.icon(keepsake, 64, instrumentOf(player))), h("span", null, words.replace("{name}", keepsakeName(keepsake, player))));
+  }
+
+  // the More Games page: every game under its heading, and the shelf so far
+  function moreScreen(player) {
+    var won = wonGames(player), games = moreGames();
+    show(h("section", { class: "yir-map" },
+      moreBack(player),
+      h("p", { class: "yir-kicker" }, D.title),
+      h("h1", { class: "yir-title" }, L.more_title),
+      h("p", { class: "yir-lede" }, L.more_intro),
+      h("p", { class: "yir-progress" }, moreCount(won)),
+      shelf(player, true),
+      D.more_games.groups.map(function (group) {
+        return [h("h2", { class: "yir-subtitle" }, group.name),
+          h("ul", { class: "yir-stops yir-stops--more" }, group.games.map(function (game) {
+            var done = won.indexOf(game) >= 0;
+            return h("li", null, h("button", { type: "button", class: "yir-window" + (done ? " yir-window--lit" : ""),
+              onclick: function () { moreGameScreen(player, games.indexOf(game)); } },
+              h("span", { class: "yir-window__icon", "aria-hidden": "true" }, done ? window.PCYOSnowGlobe.icon(game.keepsake, 44) : "❄"),
+              h("span", { class: "yir-window__text" }, h("span", { class: "yir-window__title" }, game.title)),
+              h("span", { class: "yir-window__state" }, done ? L.done : L.open_stop)));
+          }))];
+      })));
+  }
+  function moreBack(player) { // back to the globe, or for a visitor who came by the link, to the start
+    return player.track ? h("button", { type: "button", class: "yir-link", onclick: function () { globeScreen(player); } }, "← " + L.more_globe)
+      : h("button", { type: "button", class: "yir-link", onclick: function () { startScreen(); } }, "← " + L.more_start);
+  }
+  function moreCount(won) { return L.more_won.replace("{n}", won.length).replace("{m}", moreGames().length); }
+
+  function moreGameScreen(player, index) {
+    var games = moreGames(), game = games[index], activity = activityOf(game), standIn = morePlayer(player);
+    var after = h("div", { class: "yir-after", "aria-live": "polite" });
+    function finished() {
+      var key = progressKey(standIn), prog = load(key, { done: {} });
+      prog.done[game.key] = true;
+      save(key, prog);
+      var all = wonGames(player).length === games.length;
+      after.textContent = "";
+      add(after, [
+        wonLine(game.keepsake, L.shelf_keepsake, standIn),
+        all ? wonLine(D.more_games.finale, L.shelf_keepsake, standIn) : null,
+        activity.then ? h("p", { class: "yir-then" }, activity.then) : null,
+        h("div", { class: "yir-actions" },
+          index + 1 < games.length ? h("button", { type: "button", class: "yir-button", onclick: function () { moreGameScreen(player, index + 1); } }, L.more_next) : null,
+          h("button", { type: "button", class: "yir-link", onclick: function () { moreScreen(player); } }, L.more_back))]);
+    }
+    show(h("section", { class: "yir-stop" },
+      h("div", { class: "yir-stop__top" },
+        h("button", { type: "button", class: "yir-link", onclick: function () { moreScreen(player); } }, "← " + L.more_back)),
+      h("p", { class: "yir-kicker" }, L.more_title),
+      h("h1", { class: "yir-title" }, game.title),
+      h("p", { class: "yir-lede" }, game.story),
+      ACTIVITIES[activity.kind](activity, standIn, finished),
+      after));
+  }
+
+  // the shelf: each keepsake won in More Games, so many to a board, with some boards still to fill. Tall beside the
+  // globe; long and low on the More Games page, so the games stay in view.
+  var SHELF_TALL = { across: 4, boards: 3 }, SHELF_LONG = { across: 8, boards: 1 };
+  function shelf(player, long) {
+    var size = long ? SHELF_LONG : SHELF_TALL;
+    var won = wonGames(player), things = won.map(function (game) { return game.keepsake; }), boards = [];
+    if (won.length === moreGames().length) things.push(D.more_games.finale);
+    for (var i = 0; i < Math.max(Math.ceil(things.length / size.across), size.boards); i++) {
+      boards.push(h("div", { class: "yir-shelf__board" }, things.slice(i * size.across, (i + 1) * size.across).map(function (key) {
+        var name = keepsakeName(key, morePlayer(player));
+        return h("span", { class: "yir-shelf__thing", role: "img", "aria-label": name, title: name }, window.PCYOSnowGlobe.icon(key, 48));
+      })));
+    }
+    return h("div", { class: "yir-shelf" + (long ? " yir-shelf--long" : "") },
+      h("p", { class: "yir-shelf__name" }, L.shelf), boards,
+      things.length ? null : h("p", { class: "yir-note" }, L.shelf_empty));
   }
 
   // the row of little windows at the top of a stop: one per stop, lit when done, this one outlined
@@ -390,10 +589,10 @@
       var name = (prog.plate || "").trim();
       return name || track.name;
     };
-    var opts = { items: done.map(function (s) { return s.keepsake; }), instrument: player.instrument, windows: track.stops.length, lit: done.length,
-      seed: player.code || "group-" + player.track, plate: plate() };
+    var opts = { items: done.map(function (s) { return s.keepsake; }), instrument: instrumentOf(player), windows: track.stops.length, lit: done.length,
+      star: hasStar(player, track), seed: player.code || "group-" + player.track, plate: plate() };
     var canvas = h("canvas", { class: "yir-globe-canvas", role: "img",
-      "aria-label": L.globe_title + ": " + done.length + " / " + track.stops.length + " " + L.progress });
+      "aria-label": L.globe_title + ": " + done.length + " / " + track.stops.length + " " + L.progress + (opts.star ? ". " + keepsakeName("star-of-david", player) : "") });
     var favLine = h("p", { class: "yir-card__fav" }, prog.favorite ? favText(prog.favorite) : "");
     var choices = (track.favorites || []).concat(D.favorites || []);
     function pickFavorite(f) {
@@ -418,7 +617,7 @@
     function favText(f) { return L.favorite_line.replace("{fav}", f); }
     function cardOpts() {
       var name = (prog.plate || "").trim();
-      return { items: opts.items, instrument: opts.instrument, windows: opts.windows, lit: opts.lit, seed: opts.seed, plate: plate(),
+      return { items: opts.items, instrument: opts.instrument, windows: opts.windows, lit: opts.lit, star: opts.star, seed: opts.seed, plate: plate(),
         kicker: D.subtitle, title: name ? L.card_title_named.replace("{name}", name) : L.card_title,
         lines: [L.card_stops.replace("{n}", done.length).replace("{m}", track.stops.length).replace("{group}", track.name)]
           .concat(prog.favorite ? [favText(prog.favorite)] : []),
@@ -452,13 +651,16 @@
       h("div", { class: "yir-card" },
         h("p", { class: "yir-kicker" }, D.subtitle + " · " + track.name),
         h("h1", { class: "yir-title" }, L.globe_title),
-        canvas,
+        h("div", { class: "yir-globe-row" }, canvas, moreIsOpen(player) ? shelf(player) : null),
+        h("p", { class: "yir-note" }, L.globe_look),
         h("p", { class: "yir-progress" }, done.length + " / " + track.stops.length + " " + L.progress),
         favLine,
         h("p", { class: "yir-note" }, D.looking_ahead)),
       h("div", { class: "yir-actions" },
-        h("button", { type: "button", class: "yir-button", onclick: function () { window.PCYOSnowGlobe.chime(); live.shake(); } }, L.globe_shake),
-        shareBtn),
+        h("button", { type: "button", class: "yir-button", onclick: function () { if (ctx()) window.PCYOSnowGlobe.chime(audio, output()); live.shake(); } }, L.globe_shake),
+        shareBtn,
+        moreIsOpen(player) ? h("button", { type: "button", class: "yir-button", onclick: function () { live.stop(); moreScreen(player); } }, L.more_open) : null),
+      moreIsOpen(player) ? null : h("p", { class: "yir-note" }, L.more_locked),
       shared,
       h("h2", { class: "yir-subtitle" }, L.favorite_q),
       favs,
@@ -507,8 +709,7 @@
         var videoTitle = L.video_title.replace("{piece}", c.label).replace("{composer}", c.composer || "");
         if (c.video && a.videos_open) videoSlot.appendChild(videoFrame(c.video, videoTitle));
         else if (c.video) watch = watchButton(c.video, videoTitle, videoSlot);
-        var play = c.tune ? playButton(c.tune, "") : null;
-        if (play) play.setAttribute("aria-label", L.play_bit.replace("{piece}", c.label));
+        var play = c.tune ? playButton(c.tune, "", L.play_bit.replace("{piece}", c.label)) : null;
         var pick = h("button", { type: "button", class: "yir-choice", "aria-pressed": "false", onclick: function () {
           rows.forEach(function (r) { r.pick.setAttribute("aria-pressed", "false"); });
           pick.setAttribute("aria-pressed", "true");
@@ -561,6 +762,7 @@
       var tapNote = a.tap_note || "A4"; // every tap plays one pitch, little and big snowmen alike (the activity's `tap_note`)
       function tap() {
         var a2 = ctx(), now = a2 ? a2.currentTime : performance.now() / 1000;
+        if (onStop) stopSound(); // tapping takes over from the tune
         if (a2) tone(freq(tapNote), now, 0.12);
         taps.push(now);
         men[taps.length - 1].classList.add("yir-snowman--awake");
@@ -582,11 +784,12 @@
       var box = h("div", { class: "yir-activity" });
       function draw(instrKey) {
         var ins = D.instruments[instrKey], fb = feedback();
+        readyNotes(instrKey);
         box.textContent = "";
         add(box, [
           h("p", { class: "yir-label" }, ins.name + ": " + L.tap_string),
           h("div", { class: "yir-strings" }, ins.strings.map(function (n) {
-            return h("button", { type: "button", class: "yir-string", onclick: function () { var c = ctx(); if (c) tone(freq(n), c.currentTime, 1.2, 0.22); } },
+            return h("button", { type: "button", class: "yir-string", onclick: function () { playNote(instrKey, freq(n), STRING_NOTE_SECONDS, 0.22); } },
               h("span", { class: "yir-string__name" }, n.replace(/\d$/, "")));
           })),
           h("h2", { class: "yir-subtitle" }, a.question),
@@ -609,9 +812,10 @@
     // The instrument comes from the code, or the player picks it. Icicles go thickest (lowest) to thinnest.
     icicles: function (a, player, done) {
       var box = h("div", { class: "yir-activity" });
-      function play(note) { var c = ctx(); if (c) tone(freq(note), c.currentTime, ICICLE_NOTE_SECONDS, 0.22); }
       function start(instrumentKey) {
         var instrument = D.instruments[instrumentKey], fb = feedback(), found = {}, asked = null;
+        function play(note) { playNote(instrumentKey, freq(note), ICICLE_NOTE_SECONDS, 0.22); }
+        readyNotes(instrumentKey);
         var icicles = instrument.strings.map(function (note, place) {
           var icicle = h("button", { type: "button", class: "yir-icicle yir-icicle--" + place,
             "aria-label": L.icicle_label.replace("{note}", note.replace(/\d$/, "")), onclick: function () {
@@ -704,6 +908,55 @@
         h("ol", { class: "yir-acrostic" }, rows), fb);
     },
 
+    // Bird Prints: a bird plays a scale up a snowy fingerboard (bird-prints.js). The instrument comes from the code, or
+    // the player picks it; an activity may be for some instruments only (`instruments:`).
+    bird_prints: function (a, player, done) {
+      var kinds = a.instruments || Object.keys(D.bird_prints.instruments), known = instrumentOf(player);
+      var board = h("div"), star = h("div", { "aria-live": "polite" }), box = h("div", null, board, star);
+      function startBird(kind) {
+        var instrument = { strings: D.instruments[kind].strings }, fields = D.bird_prints.instruments[kind];
+        Object.keys(fields).forEach(function (field) { instrument[field] = fields[field]; });
+        var words = L;
+        if (a.any_instrument) { // More Games: no star to win, and the finch goes on the shelf
+          words = {};
+          for (var label in L) words[label] = L[label];
+          words.bird_goal = L.bird_goal_more; words.bird_star_left = "";
+        }
+        board.textContent = "";
+        add(board, window.PCYOBirdPrints.mount({ activity: a, instrument: instrument, labels: words,
+          scales: scalesFor(a, kind), names: D.bird_prints.scale_names, played: scalesPlayed(player, kind),
+          startSound: startSound, stopSound: stopSound,
+          done: function (scale) { // any scale finishes the stop and earns the bird; all of them earn the star
+            var key = progressKey(player), prog = load(key, { done: {} }), played = scalesPlayed(player, kind);
+            prog.scales = prog.scales || {};
+            prog.scales[kind] = played.indexOf(scale) < 0 ? played.concat(scale) : played;
+            save(key, prog); done(); showStar(kind);
+          },
+          play: function (hz) { playNote(kind, hz, BIRD_NOTE_SECONDS, 0.2, BIRD_NOTE_BRIGHTEST); } }));
+        readyNotes(kind);
+        showStar(kind);
+        if (a.any_instrument) add(board, h("button", { type: "button", class: "yir-link", onclick: function () { stopSound(); ask(); } }, L.bird_other_instrument));
+      }
+      function showStar(kind) {
+        star.textContent = "";
+        if (!a.any_instrument && playedEveryScale(player, a, kind)) add(star, h("p", { class: "yir-keepsake" },
+          h("span", { class: "yir-keepsake__icon", "aria-hidden": "true" }, window.PCYOSnowGlobe.icon("star-of-david", 64)),
+          h("span", null, L.keepsake.replace("{name}", keepsakeName("star-of-david", player)))));
+      }
+      function pick(kind) { // remembered, so the same bird and instrument stand in the globe
+        var key = progressKey(player), prog = load(key, { done: {} });
+        if (!a.any_instrument) { prog.instrument = kind; save(key, prog); }
+        startBird(kind);
+      }
+      if (kinds.length === 1) startBird(kinds[0]);
+      else if (!a.any_instrument && kinds.indexOf(known) >= 0) startBird(known);
+      else ask();
+      function ask() { board.textContent = ""; add(board, h("div", { class: "yir-activity" }, h("h2", { class: "yir-subtitle" }, L.instrument_q), h("div", { class: "yir-choices" }, kinds.map(function (kind) {
+        return h("button", { type: "button", class: "yir-chip", onclick: function () { pick(kind); } }, D.instruments[kind].name);
+      })))); }
+      return box;
+    },
+
     // Tick each practice step for each piece; remembered on this device.
     checklist: function (a, player, done) {
       var key = progressKey(player), prog = load(key, { done: {} });
@@ -735,10 +988,9 @@
         // Bluetooth play the clicks a little after the audio clock's time (outputLatency, in seconds).
         var heardTarget = target + (c.outputLatency || 0);
         var off = (c.currentTime - heardTarget) / beat;
-        running = false; clearTimeout(timer); come.disabled = true; countEl.textContent = "";
+        stopSound(); // an early tap silences the clicks still to come
         if (Math.abs(off) <= COUNT_TOLERANCE) { fb.textContent = L.right_on; tone(freq("D4"), c.currentTime, 1, 0.25); done(); }
         else fb.textContent = missText(off);
-        startBtn.textContent = L.restart;
       } }, L.come_in);
       // what to say after a miss: near misses get the short line; a whole beat or more says by how much,
       // because the usual miss is coming in on a ONE that is still part of the count-in
@@ -749,6 +1001,11 @@
       }
       var startBtn = h("button", { type: "button", class: "yir-button", onclick: function () {
         var c = ctx(); if (!c) return;
+        if (running) { stopSound(); return; }
+        startSound(function () {
+          running = false; clearTimeout(timer); come.disabled = true; countEl.textContent = ""; startBtn.textContent = L.restart;
+        });
+        startBtn.textContent = L.stop;
         var t0 = c.currentTime + 0.3, n = a.beats_per_measure * a.measures;
         for (var i = 0; i < n; i++) click(t0 + i * beat, i % a.beats_per_measure === 0);
         target = t0 + n * beat; running = true; come.disabled = false; fb.textContent = "";
@@ -756,7 +1013,7 @@
           var b = Math.floor((c.currentTime - t0) / beat);
           countEl.textContent = !showCount.checked || b < 0 ? "" : b < n ? String(b % a.beats_per_measure + 1) : "!";
           if (running && c.currentTime < target + beat + (c.outputLatency || 0)) timer = setTimeout(tick, COUNT_TICK_MS);
-          else if (running) { running = false; come.disabled = true; fb.textContent = L.too_late; startBtn.textContent = L.restart; }
+          else if (running) { stopSound(); fb.textContent = L.too_late; }
         })();
       } }, L.start);
       return h("div", { class: "yir-activity" },
@@ -773,7 +1030,8 @@
   // ---------- start ----------
 
   var fromLink = GC.codeFromPage();
-  if (fromLink) openCode(fromLink);
+  if (MORE_LINK.test(window.location.search)) moreScreen(load(PLAYER_KEY, null) || {});
+  else if (fromLink) openCode(fromLink);
   else {
     var last = load(PLAYER_KEY, null);
     if (last && last.track && trackOf(last.track)) mapScreen(last);
