@@ -1,5 +1,5 @@
 /*
-  Bird Prints, a game in the year-in-review (/game/): a snowy fingerboard where a little bird plays a scale.
+  Bird Prints, a game in the year-in-review: a snowy fingerboard where a little bird plays a scale.
   Twigs brush the snow off the finger tapes, then the student taps where a string crosses a tape. A right step
   leaves footprints and sounds the note; a wrong one is covered by snow again, and the bird hops back.
 

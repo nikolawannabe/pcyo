@@ -1,5 +1,5 @@
 /*
-  The year-in-review game at /game/ (layouts/year-in-review.html, drawn by assets/js/year-in-review.js).
+  The year-in-review game at /current-students/year-in-review/ (layouts/year-in-review.html, drawn by assets/js/year-in-review.js).
   A winter night under the northern lights: deep blue sky, aurora glows, stars and falling snow, frosted
   glass panels and warm gold light. Its own palette (Case, Dec 13, 2026: "toss our usual branding colors
   other than to reference them"); the gold buttons are the brand's Golden Sun, lit up.
@@ -259,7 +259,7 @@
 .yir-icicles { display: flex; gap: 0.9rem; align-items: flex-start; margin: 1rem 0; }
 .yir-icicle {
   position: relative; height: 7rem; border: none; cursor: pointer; padding: 0;
-  background: url("/game/art/icicle.webp") center / 100% 100% no-repeat; opacity: 0.72;
+  background: url("/images/game/icicle.webp") center / 100% 100% no-repeat; opacity: 0.72;
 }
 .yir-icicle--0 { width: 3.4rem; } .yir-icicle--1 { width: 2.9rem; } .yir-icicle--2 { width: 2.4rem; } .yir-icicle--3 { width: 1.9rem; }
 .yir-icicle--lit { opacity: 1; filter: drop-shadow(0 0 0.6rem rgba(79, 227, 193, 0.9)); }

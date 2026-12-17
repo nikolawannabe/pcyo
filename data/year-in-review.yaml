@@ -1,7 +1,7 @@
-# The year-in-review game at /game/ ("Snow Globe Season"): every word, event, track and stop it shows.
+# The year-in-review game at /current-students/year-in-review/ ("Snow Globe Season"): every word, event, track and stop it shows.
 # layouts/year-in-review.html hands this file to assets/js/year-in-review.js, which draws the game from it.
 #
-# Families open the game from the link in their email: /game/?c=<code>. The code comes from roster (Game
+# Families open the game from the link in their email: /current-students/year-in-review/?c=<code>. The code comes from roster (Game
 # codes page, CSV) and says the game year, town, track, instrument and which events below the student took
 # part in. Without a link, a family picks a group and plays without the "you were there" badges; typing a
 # code is tucked under "Have a code instead?".
@@ -292,7 +292,7 @@ keepsakes:
 looking_ahead: "Next up: the 2027 Family Concert with the Sequim Community Orchestra, Saturday, February 27 at 2pm."
 
 # More Games (Case, Dec 16, 2026): every class's games in one place, for anyone who has lit all their own windows, or who
-# comes by the link /game/?more. Each one won puts its keepsake on a shelf beside the globe.
+# comes by the link /current-students/year-in-review/?more. Each one won puts its keepsake on a shelf beside the globe.
 #   groups: the page's headings, each with its games, in order
 #   game: key (kept in the player's progress: don't change it once used), title, keepsake, and the game itself:
 #     from: "group/stop" uses that stop's activity (town: that town's version of it), and `activity:` here replaces some of

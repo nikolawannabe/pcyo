@@ -1,10 +1,11 @@
 /*
-  The year-in-review game at /game/ ("Snow Globe Season"). Draws everything from the JSON that
+  The year-in-review game at /current-students/year-in-review/ ("Snow Globe Season"). Draws everything from the JSON that
   layouts/year-in-review.html writes from data/year-in-review.yaml: words, events, tracks, stops, tunes.
   Needs assets/js/gamecode.js (PCYOGameCode) and assets/js/snow-globe.js (PCYOSnowGlobe) loaded first. Styles: assets/ananke/css/year-in-review.css.
 
   Screens: start (arrive by link with ?c=…, or pick a group) → your year (the stops) → a stop (its activity) → the globe.
-  More Games (moreScreen) has every class's games; it opens once all the windows are lit, or at /game/?more.
+  More Games (moreScreen) has every class's games; it opens once all the windows are lit, or at
+  /current-students/year-in-review/?more.
   Progress is kept in this browser only (localStorage), under the code, or under the group without one.
   Sounds: short clips of our students (static/media) where a tune has one, else notes played with the Web Audio API.
   Videos: clips of our own concerts (static/media) and YouTube embeds (youtube-nocookie.com). Nothing is recorded or

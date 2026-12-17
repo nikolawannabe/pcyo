@@ -1,4 +1,4 @@
-// Reads PCYO game codes for the year-in-review game (/game/, assets/js/year-in-review.js).
+// Reads PCYO game codes for the year-in-review game (/current-students/year-in-review/, assets/js/year-in-review.js).
 // A copy of roster's static/gamecode.js (~/src/roster), which makes the codes: change it there first,
 // run roster's `node scripts/gamecode-check.mjs`, then copy it here. No server and no login: the code
 // says which game year, town, track, instrument and events, and a number for the avatar.

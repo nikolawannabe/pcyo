@@ -1,14 +1,14 @@
 /*
-  The pictures of the year-in-review game (static/game/art), loaded only when something needs them.
+  The pictures of the year-in-review game (static/images/game), loaded only when something needs them.
 
-  PCYOGameArt.get(name)     the picture ("church" → /game/art/church.webp) as an <img>; starts loading it the first time
+  PCYOGameArt.get(name)     the picture ("church" → /images/game/church.webp) as an <img>; starts loading it the first time
   PCYOGameArt.shown(name)   the same, or null while it's still loading (or if it couldn't)
   PCYOGameArt.load(names)   resolves when they have all loaded (or failed), so a picture can be drawn in one go
   PCYOGameArt.draw(g, name, x, foot, tall)  draws one on a canvas, standing on `foot`, centered on x; false if it isn't loaded
 */
 (function () {
   "use strict";
-  const FOLDER = "/game/art/", pictures = {};
+  const FOLDER = "/images/game/", pictures = {};
   const SIZE_STEP = 8;       // kept copies come in steps of this many pixels, so small changes of size share one
 
   const address = name => FOLDER + name + ".webp";

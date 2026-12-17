@@ -1,5 +1,5 @@
 /*
-  The snow globe at the end of the year-in-review game (/game/), drawn on a <canvas>.
+  The snow globe at the end of the year-in-review game (/current-students/year-in-review/), drawn on a <canvas>.
 
   Each family's globe is generated from their own year: one lit window in the little church per
   stop they finished, their keepsakes standing in the snow, and a seed (their code, or their group)
