@@ -77,7 +77,9 @@
     "star-of-david": { tall: 100 }, birdhouse: { tall: 150 }, penguin: { tall: 104 },
     triangle: { tall: 100 }, "tuning-fork": { tall: 104 }, marimba: { tall: 70 }, icicle: { tall: 104 }, tree: { tall: 130, picture: "tree-slim" }
   };
-  var SCENERY = ["church", "tree-wide", "tree-slim", "globe-base", "penguin"];
+  var SNOWFLAKES = ["snowflake-lace", "snowflake-star", "snowflake-fern"];
+  var BIG_FLAKE = 0.0125, FLAKE_PICTURE = 7; // flakes bigger than this are drawn as pictures, this many times their size
+  var SCENERY = ["church", "tree-wide", "tree-slim", "globe-base", "penguin"].concat(SNOWFLAKES);
   function pictureOf(key) { return PICTURES[key] && (PICTURES[key].picture || key); }
   function picture(key) { return function (g, u) { Art.draw(g, pictureOf(key), 0, 0, PICTURES[key].tall * u); }; }
 
@@ -452,7 +454,8 @@
 
     // falling snow
     g.fillStyle = "rgba(255,255,255,0.92)";
-    scene.flakes.forEach(function (f) {
+    scene.flakes.forEach(function (f, i) {
+      if (f.s > BIG_FLAKE && drawSnowflake(g, i, f, cx, cy, R)) return;
       g.beginPath(); g.arc(cx + f.x * R, cy + f.y * R, f.s * R, 0, Math.PI * 2); g.fill();
     });
     // gold glitter from a shake, twinkling as it fades
@@ -518,6 +521,15 @@
     g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
   }
 
+  // one of Case's snowflakes, turning as it falls; false while its picture is still loading
+  function drawSnowflake(g, i, f, cx, cy, R) {
+    var size = f.s * FLAKE_PICTURE * R;
+    g.save(); g.translate(cx + f.x * R, cy + f.y * R); g.rotate(f.drift + (f.x + f.y) * 2);
+    var drawn = Art.draw(g, SNOWFLAKES[i % SNOWFLAKES.length], 0, size / 2, size);
+    g.restore();
+    return drawn;
+  }
+
   // ---------- the shake: a storm of snow and glitter that swirls, then settles ----------
   var STORM_SECONDS = 4;        // how long a shake keeps the snow whirling
   var SWIRL_SPIN = 3.2;         // how fast the vortex turns at the start (it winds down as the storm ends)
@@ -525,6 +537,7 @@
   var STORM_JITTER = 2.5;       // random tumbling on top of the swirl
   var STORM_DAMPING = 0.75;     // speed kept per second during a storm (the calm drift keeps 0.35)
   var CALM_DAMPING = 0.35;
+  var CALM_SWAY = 0.07;         // how far flakes wander sideways as they fall
   var GLASS_EDGE = 0.96;        // flakes bounce back inside this radius while swirling
   var GLITTER_COUNT = 110;      // gold sparkles added by each shake
   var BURST_COUNT = 140;        // extra snowflakes stirred up by each shake (they melt away as it settles)
@@ -543,7 +556,7 @@
       f.vx += (-f.y * swirl - f.vx) * SWIRL_GRAB * strength * dt + (Math.random() - 0.5) * STORM_JITTER * strength * dt;
       f.vy += (f.x * swirl - f.vy) * SWIRL_GRAB * strength * dt + (Math.random() - 0.5) * STORM_JITTER * strength * dt;
     }
-    f.x += (f.vx + Math.sin(f.drift + f.y * 4) * 0.02) * dt;
+    f.x += (f.vx + Math.sin(f.drift + f.y * 5) * CALM_SWAY) * dt;
     f.y += (f.vy + (calm ? 0 : (0.06 + f.s * 4) * (1 - strength))) * dt;
     var d = Math.sqrt(f.x * f.x + f.y * f.y);
     if (strength > 0 && d > GLASS_EDGE) { // bounce off the glass instead of leaving the globe

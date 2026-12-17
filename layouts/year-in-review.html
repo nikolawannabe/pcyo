@@ -3,13 +3,14 @@
   Everything it says and plays is in data/year-in-review.yaml, written into the page as JSON for
   assets/js/year-in-review.js, which draws the game (it needs assets/js/gamecode.js to read codes,
   snow-globe.js for the globe, bird-prints.js for Bird Prints, finch.js for the bird in both, game-art.js for
-  the pictures in static/images/game, and violin-notes.js for the recorded notes).
+  the pictures in static/images/game, and violin-notes.js for the recorded notes). snow-sky.js is the snow behind it.
   Styles: assets/ananke/css/year-in-review.css.
 */ -}}
 {{ define "header" }}{{ partials.Include "page-header.html" . }}{{ end }}
 {{ define "main" }}
   {{- $Y := index site.Data "year-in-review" }}
   <div class="yir-page">
+    <div class="yir-snow" aria-hidden="true"></div>{{/* filled by snow-sky.js */}}
     <div id="yir" class="yir">
       {{- /* shown until the script draws the game, and to browsers without scripts */}}
       <h1 class="yir-title">{{ $Y.title }}</h1>
@@ -19,6 +20,7 @@
   </div>
   {{- /* the data minus our `todo:` notes (partials/year-in-review-public.html), since the page source is public */}}
   <script type="application/json" id="yir-data">{{ partials.Include "year-in-review-public.html" $Y | jsonify | safeJS }}</script>
+  {{ with resources.Get "js/snow-sky.js" }}<script src="{{ .RelPermalink }}"></script>{{ end }}
   {{ with resources.Get "js/gamecode.js" }}<script src="{{ .RelPermalink }}"></script>{{ end }}
   {{ with resources.Get "js/game-art.js" }}<script src="{{ .RelPermalink }}"></script>{{ end }}
   {{ with resources.Get "js/violin-notes.js" }}<script src="{{ .RelPermalink }}"></script>{{ end }}

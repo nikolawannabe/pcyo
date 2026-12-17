@@ -41,7 +41,7 @@
     linear-gradient(to bottom, var(--yir-night) 0%, var(--yir-night-deep) 100%);
 }
 /* stars (fixed in the sky) and snow (drifting down), drawn behind the game */
-.yir-page::before, .yir-page::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.yir-page::before { content: ""; position: absolute; inset: 0; pointer-events: none; }
 .yir-page::before {
   background-image:
     radial-gradient(1px 1px at 12% 18%, white, transparent), radial-gradient(1px 1px at 37% 8%, white, transparent),
@@ -50,15 +50,18 @@
     radial-gradient(1px 1px at 52% 30%, white, transparent), radial-gradient(1px 1px at 72% 40%, white, transparent);
   animation: yir-twinkle 4s ease-in-out infinite alternate;
 }
-.yir-page::after {
-  background-image: radial-gradient(white 1.2px, transparent 1.8px), radial-gradient(rgba(255, 255, 255, 0.7) 1px, transparent 1.5px);
-  background-size: 9rem 9rem, 5.5rem 5.5rem;
-  background-position: 0 0, 2.5rem 3rem;
-  opacity: 0.55;
-  animation: yir-fall 28s linear infinite;
-}
+/* each flake (assets/js/snow-sky.js sets the --names): the outer part falls, the inner part sways and turns */
+.yir-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: size; }
+.yir-flake { position: absolute; left: var(--left); top: -2.5rem; opacity: var(--see); animation: yir-fall var(--fall) var(--fall-start) linear infinite; }
+.yir-flake > span { display: block; width: var(--size); height: var(--size); animation: yir-sway var(--sway) var(--sway-start) ease-in-out infinite alternate; }
+.yir-flake__picture { background: center / contain no-repeat; }
+.yir-flake__dot { border-radius: 50%; background: white; }
 @keyframes yir-twinkle { from { opacity: 0.55; } to { opacity: 1; } }
-@keyframes yir-fall { to { background-position: 1.5rem 36rem, 4rem 27.5rem; } }
+@keyframes yir-fall { to { transform: translateY(calc(100cqh + 5rem)); } } /* cqh: the height of .yir-snow */
+@keyframes yir-sway {
+  from { transform: translateX(calc(-1 * var(--sway-width))); }
+  to { transform: translateX(var(--sway-width)) rotate(var(--turn)); }
+}
 
 .yir { position: relative; z-index: 1; max-width: 40rem; margin: 0 auto; }
 .yir h1, .yir h2 { color: var(--yir-ice); }
@@ -152,6 +155,7 @@
   border-radius: 50%; background: rgba(255, 255, 255, 0.08); text-shadow: 0 0 0.6rem rgba(255, 255, 255, 0.7);
 }
 .yir-window__icon canvas { width: 44px; height: 44px; }
+.yir-window__icon img { width: 34px; height: 34px; }
 .yir-window--lit .yir-window__icon { background: radial-gradient(circle, rgba(255, 240, 194, 0.55), transparent 70%); }
 .yir-window__text { display: flex; flex-direction: column; gap: 0.15rem; flex: 1; }
 .yir-window__when { color: var(--yir-frost-gold); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
@@ -236,14 +240,15 @@
 
 /* still, for anyone whose device asks for less motion */
 @media (prefers-reduced-motion: reduce) {
-  .yir-page::before, .yir-page::after, .yir-keepsake__icon { animation: none; }
+  .yir-page::before, .yir-flake, .yir-flake > span, .yir-keepsake__icon { animation: none; }
+  .yir-flake { top: var(--rest); }
   .yir-snowman, .yir-window, .yir-button, .yir-pad { transition: none; }
 }
 
 /* printing the globe card: just the card, on white (scoped with :has() so other pages print as before) */
 @media print {
   .yir-page { background: white; color: black; padding: 0; }
-  .yir-page::before, .yir-page::after { display: none; }
+  .yir-page::before, .yir-snow { display: none; }
   .yir-page .yir-end > :not(.yir-card), body:has(.yir-page) > header, body:has(.yir-page) > footer { display: none !important; }
   .yir-card { background: none; border: 2px solid black; }
   .yir-globe-holder > :not(.yir-globe-canvas) { display: none; } /* no buttons on paper */

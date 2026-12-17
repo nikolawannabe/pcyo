@@ -517,7 +517,7 @@
         var done = !!prog.done[s.key];
         return h("li", null, h("button", { type: "button", class: "yir-window" + (done ? " yir-window--lit" : ""),
           onclick: function () { stopScreen(player, i); } },
-          h("span", { class: "yir-window__icon", "aria-hidden": "true" }, done ? window.PCYOSnowGlobe.icon(s.keepsake, 44, instrumentOf(player)) : "❄"),
+          h("span", { class: "yir-window__icon", "aria-hidden": "true" }, done ? window.PCYOSnowGlobe.icon(s.keepsake, 44, instrumentOf(player)) : snowflake()),
           h("span", { class: "yir-window__text" },
             h("span", { class: "yir-window__when" }, s.when),
             h("span", { class: "yir-window__title" }, s.title),
@@ -591,7 +591,7 @@
             var done = won.indexOf(game) >= 0;
             return h("li", null, h("button", { type: "button", class: "yir-window" + (done ? " yir-window--lit" : ""),
               onclick: function () { moreGameScreen(player, games.indexOf(game)); } },
-              h("span", { class: "yir-window__icon", "aria-hidden": "true" }, done ? window.PCYOSnowGlobe.icon(game.keepsake, 44) : "❄"),
+              h("span", { class: "yir-window__icon", "aria-hidden": "true" }, done ? window.PCYOSnowGlobe.icon(game.keepsake, 44) : snowflake()),
               h("span", { class: "yir-window__text" }, h("span", { class: "yir-window__title" }, game.title)),
               h("span", { class: "yir-window__state" }, done ? L.done : L.open_stop)));
           }))];
@@ -629,6 +629,7 @@
       }
     };
   }
+  function snowflake() { return h("img", { src: "/images/game/snowflake-lace.webp", alt: "" }); } // on a window still to open
   function moreCount(won) { return L.more_won.replace("{n}", won.length).replace("{m}", moreGames().length); }
 
   // `choice`: the instrument and scale a Bird Prints link asks for
