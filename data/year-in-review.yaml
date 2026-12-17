@@ -294,7 +294,7 @@ looking_ahead: "Next up: the 2027 Family Concert with the Sequim Community Orche
 # More Games (Case, Dec 16, 2026): every class's games in one place, for anyone who has lit all their own windows, or who
 # comes by the link /current-students/year-in-review/?more. Each one won puts its keepsake on a shelf beside the globe.
 #   groups: the page's headings, each with its games, in order
-#   game: key (kept in the player's progress: don't change it once used), title, keepsake, and the game itself:
+#   game: key (kept in the player's progress, and the game's own link, ?more=<key>: don't change it once used), title, keepsake, and the game itself:
 #     from: "group/stop" uses that stop's activity (town: that town's version of it), and `activity:` here replaces some of
 #     its fields, where the words were written for the class that played it; without `from:`, `activity:` is the whole game
 #   story: a line for someone who wasn't in that class (say what our groups did, not "you")

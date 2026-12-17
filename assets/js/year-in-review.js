@@ -5,7 +5,8 @@
 
   Screens: start (arrive by link with ?c=…, or pick a group) → your year (the stops) → a stop (its activity) → the globe.
   More Games (moreScreen) has every class's games; it opens once all the windows are lit, or at
-  /current-students/year-in-review/?more.
+  /current-students/year-in-review/?more, and each
+  game has its own link (?more=snowman-rhythm).
   Progress is kept in this browser only (localStorage), under the code, or under the group without one.
   Sounds: short clips of our students (static/media) where a tune has one, else notes played with the Web Audio API.
   Videos: clips of our own concerts (static/media) and YouTube embeds (youtube-nocookie.com). Nothing is recorded or
@@ -346,7 +347,11 @@
   // ---------- More Games: every class's games, whose keepsakes go on a shelf beside the globe ----------
   // Progress is kept apart from the player's own year, so nothing here changes their windows, globe or instrument: the
   // activities get a stand-in player, with a code of its own and no instrument (so every game asks which one to play).
-  var MORE_LINK = /[?&]more\b/;
+  // The address follows along (?more, ?more=snowman-rhythm), so any game's link can be copied from the address bar;
+  // it never holds the player's code. Leaving More Games puts the address the family came with back.
+  var MORE_LINK = /[?&]more(?:=([\w-]*))?(?:&|$)/;
+  var ownAddress = MORE_LINK.test(window.location.search) ? "" : window.location.search;
+  function showAddress(search) { window.history.replaceState(null, "", window.location.pathname + search); }
   function morePlayer(player) { return { code: (player.code || "group-" + (player.track || "guest")) + "-more", track: player.track, instrument: "" }; }
   function moreGames() { return D.more_games.groups.reduce(function (all, group) { return all.concat(group.games); }, []); }
   function wonGames(player) {
@@ -496,6 +501,7 @@
   // the More Games page: every game under its heading, and the shelf so far
   function moreScreen(player) {
     var won = wonGames(player), games = moreGames();
+    showAddress("?more");
     show(h("section", { class: "yir-map" },
       moreBack(player),
       h("p", { class: "yir-kicker" }, D.title),
@@ -516,14 +522,17 @@
       })));
   }
   function moreBack(player) { // back to the globe, or for a visitor who came by the link, to the start
-    return player.track ? h("button", { type: "button", class: "yir-link", onclick: function () { globeScreen(player); } }, "← " + L.more_globe)
-      : h("button", { type: "button", class: "yir-link", onclick: function () { startScreen(); } }, "← " + L.more_start);
+    return h("button", { type: "button", class: "yir-link", onclick: function () {
+      showAddress(ownAddress);
+      if (player.track) globeScreen(player); else startScreen();
+    } }, "← " + (player.track ? L.more_globe : L.more_start));
   }
   function moreCount(won) { return L.more_won.replace("{n}", won.length).replace("{m}", moreGames().length); }
 
   function moreGameScreen(player, index) {
     var games = moreGames(), game = games[index], activity = activityOf(game), standIn = morePlayer(player);
     var after = h("div", { class: "yir-after", "aria-live": "polite" });
+    showAddress("?more=" + game.key);
     function finished() {
       var key = progressKey(standIn), prog = load(key, { done: {} });
       prog.done[game.key] = true;
@@ -1031,7 +1040,11 @@
   // ---------- start ----------
 
   var fromLink = GC.codeFromPage();
-  if (MORE_LINK.test(window.location.search)) moreScreen(load(PLAYER_KEY, null) || {});
+  var moreLink = MORE_LINK.exec(window.location.search);
+  if (moreLink) { // straight to More Games, or to one of its games (a name we don't know shows them all)
+    var visitor = load(PLAYER_KEY, null) || {}, linked = moreGames().map(function (game) { return game.key; }).indexOf(moreLink[1]);
+    if (linked >= 0) moreGameScreen(visitor, linked); else moreScreen(visitor);
+  }
   else if (fromLink) openCode(fromLink);
   else {
     var last = load(PLAYER_KEY, null);
