@@ -37,6 +37,7 @@
 
   var PLAYER_KEY = "pcyo-yir-player-" + D.edition; // the last player on this device
   var COUNT_TOLERANCE = 0.3; // how far from beat ONE (in beats) still counts as "right on"
+  var CHIME_GAP_SECONDS = 0.11, CHIME_RING_SECONDS = 0.9, CHIME_LOUDNESS = 0.25; // the sound for coming in right on ONE
   var COUNT_TICK_MS = 40;      // how often the count on screen updates
   var RHYTHM_SLACK = 1.25;    // the long notes must be this much longer than the short ones
   var STRING_NOTE_SECONDS = 1.2; // how long an open string sounds when it's tapped
@@ -126,6 +127,21 @@
     var a = ctx();
     if (!a || (hasRecordings(kind) && window.PCYOViolinNotes.play(a, hz, output()))) return;
     tone(hz, a.currentTime, seconds, loud, brightest);
+  }
+  // "You got it!": four quick bell notes going up (a D major chord), so it can't be taken for a buzzer
+  function chime(at) {
+    var a = ctx();
+    if (!a) return;
+    ["D5", "F#5", "A5", "D6"].forEach(function (note, i) {
+      var starts = at + i * CHIME_GAP_SECONDS, bell = a.createOscillator(), gain = a.createGain();
+      bell.type = "sine";
+      bell.frequency.value = freq(note);
+      gain.gain.setValueAtTime(0.0001, starts);
+      gain.gain.exponentialRampToValueAtTime(CHIME_LOUDNESS, starts + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, starts + CHIME_RING_SECONDS); // rings and fades, like a bell
+      bell.connect(gain); gain.connect(output());
+      bell.start(starts); bell.stop(starts + CHIME_RING_SECONDS);
+    });
   }
   function click(at, accent) { tone(accent ? 1760 : 1175, at, 0.06, accent ? 0.3 : 0.18); }
   // ---------- one thing plays at a time, and everything can be stopped ----------
@@ -893,16 +909,21 @@
       return box;
     },
 
-    // Tap a piece, then its composer.
+    // Tap a piece, then its composer. After each match it says which pieces are left; one without a tune says so.
     match: function (a, player, done) {
-      var fb = feedback(), picked = null, matched = 0;
+      var fb = feedback(), picked = null;
+      function progress() {
+        var left = pieces.filter(function (x) { return !x.btn.disabled; }).map(function (x) { return x.p.piece; });
+        return (left.length ? L.match_progress : L.match_all).replace("{done}", pieces.length - left.length)
+          .replace("{n}", pieces.length).replace("{pieces}", left.join(", "));
+      }
       var pieces = a.pairs.map(function (p) {
         var btn = h("button", { type: "button", class: "yir-choice", "aria-pressed": "false", onclick: function () {
           if (btn.disabled) return;
           pieces.forEach(function (x) { x.btn.setAttribute("aria-pressed", "false"); });
           btn.setAttribute("aria-pressed", "true"); picked = p;
         } }, p.piece);
-        return { p: p, btn: btn, row: h("div", { class: "yir-match__row" }, p.tune ? playButton(p.tune) : null, btn) };
+        return { p: p, btn: btn, row: h("div", { class: "yir-match__row" }, p.tune ? playButton(p.tune) : h("span", { class: "yir-note" }, L.match_no_tune), btn) };
       });
       var names = a.pairs.map(function (p) { return p.composer; }).concat(a.extra || []).sort();
       var composers = h("div", { class: "yir-choices" }, names.map(function (n) {
@@ -910,9 +931,9 @@
           if (!picked) return;
           if (picked.composer === n) {
             var row = pieces.filter(function (x) { return x.p === picked; })[0];
-            row.btn.textContent = picked.piece + " · " + n; row.btn.disabled = true; row.btn.classList.add("yir-choice--right");
-            e.currentTarget.disabled = true; picked = null; matched++; fb.textContent = L.match_right;
-            if (matched === a.pairs.length) done();
+            row.btn.textContent = "✓ " + picked.piece + " · " + n; row.btn.disabled = true; row.btn.classList.add("yir-choice--right");
+            e.currentTarget.disabled = true; picked = null; fb.textContent = progress();
+            if (pieces.every(function (x) { return x.btn.disabled; })) done();
           } else fb.textContent = L.try_again;
         } }, n);
       }));
@@ -1020,7 +1041,7 @@
         var heardTarget = target + (c.outputLatency || 0);
         var off = (c.currentTime - heardTarget) / beat;
         stopSound(); // an early tap silences the clicks still to come
-        if (Math.abs(off) <= COUNT_TOLERANCE) { fb.textContent = L.right_on; tone(freq("D4"), c.currentTime, 1, 0.25); done(); }
+        if (Math.abs(off) <= COUNT_TOLERANCE) { fb.textContent = L.right_on; chime(c.currentTime); done(); }
         else fb.textContent = missText(off);
       } }, L.come_in);
       // what to say after a miss: near misses get the short line; a whole beat or more says by how much,

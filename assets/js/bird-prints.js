@@ -254,7 +254,7 @@
         <path class="yir-bird__wood" d="${board}"/>
         <g class="yir-bird__ground"><path class="yir-bird__snow-shadow" d="${outline}" transform="translate(1.5 2.5)"/><g clip-path="url(#${clip})"><image href="${snowPicture()}" width="${WIDTH}" height="${HEIGHT}" preserveAspectRatio="none"${mirrored}/></g></g>
         <g class="yir-bird__lines" clip-path="url(#${clip})"></g><g class="yir-bird__marks"></g>
-        <g clip-path="url(#${clip})">${strings}</g>${snowOnStrings(random)}${names}
+        <g clip-path="url(#${clip})">${strings}</g>${names}
         <rect class="yir-bird__nut" x="${BOARD.topLeft - 5}" y="${BOARD.top - 4}" width="${BOARD.topRight - BOARD.topLeft + 10}" height="8" rx="3"/>
         ${[84, 118, 206, 238].map(x => smallPile(random, between(random, 9, 14), 4, x + between(random, -5, 5), BOARD.top - 3)).join("")}
         ${TREES.map(tree).join("")}<g>${spots}</g><g class="yir-bird__prints"></g><g class="yir-bird__twigs"></g>
@@ -274,14 +274,6 @@
     }
     const placeWords = (place, finger) => finger ? say("bird_place", { finger, string: stringNames[place.string] }) : say("bird_string", { string: stringNames[place.string] });
     const placeFrom = node => { const [string, semitones] = node.dataset.place.split(",").map(Number); return { string, semitones }; };
-    function snowOnStrings(random) { // little caps of snow still lying on the strings, clear of where students tap
-      return stringNames.map((_, string) => Array.from({ length: 4 }, (_, i) => {
-        const [x, y] = spotAt({ string, semitones: between(random, .5, 1.4) + i * 1.65 });
-        const clear = lines.every(line => Math.abs(lineEnds(line).y - y) > 24) && y < BOARD.bottom - 12;
-        return clear ? smallPile(random, 4, 7.5, x, y) : "";
-      }).join("")).join("");
-    }
-
     // ----- uncovering the tapes
     const lineWords = () => hasTapes ? labels.bird_tapes : labels.bird_lines;
     const hintWords = () => say(hinting ? "bird_hide" : "bird_show", { lines: lineWords() });

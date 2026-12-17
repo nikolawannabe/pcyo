@@ -90,7 +90,9 @@ labels:
   keepsake_unknown: "A keepsake"
   instrument_unknown: "instrument"
   celebrate: "🎉"  # a right rhythm, or a right string
-  match_right: "✓"
+  match_progress: "✓ {done} of {n} matched. Still to match: {pieces}"
+  match_all: "🎉 All {n} matched!"
+  match_no_tune: "No tune"  # beside a piece we have no recording of
   map_title: "Your year"
   map_intro: "Tap a window to open it. Play together: grown-ups read, musicians answer and play."
   you_played: "You played!"
@@ -160,7 +162,7 @@ labels:
   too_late: "A little late. Listen for ONE and try again."
   early_by: "{beats} beat(s) early: that ONE was still part of the count-in. Let all {measures} measures go by, then come in on the next ONE."
   late_by: "{beats} beat(s) late. Come in on the very first ONE after the clicks stop."
-  right_on: "Right on beat ONE!"
+  right_on: "🎉 You did it! Right on beat ONE!"
 
 # The year's events, as roster numbers them. `bit` is the code's bit for "took part in this".
 # Keep them in date order: a student's first concert here counts as when they joined, and stops about
@@ -639,13 +641,12 @@ tracks:
         events: [holiday-session]
         when: "Dec 2, 9 & 16, 2026"
         title: "Holiday Session"
-        story: "In the Beginner Holiday Session, Beginners played easy holiday music once a week and got more practice reading music."
-        todo: "Which pieces did the Beginner Holiday Session play?"
+        story: "In the Beginner Holiday Session, Beginners played easy holiday music once a week and got more practice reading music. On December 18 they played a holiday song at the Holiday Session concert."  # Jingle Bells (Case, Dec 16, 2026); the question below asks which
         keepsake: ornament
         activity:
           kind: listen
           tune: jingle
-          question: "Which holiday song is this?"
+          question: "Which song did Beginners play at the Holiday Session concert?"
           choices:
             - { label: "Jingle Bells", correct: true, feedback: "Yes! Dashing through the snow…" }
             - { label: "Twinkle, Twinkle", feedback: "Listen again: which song is about riding in a sleigh?" }
@@ -1004,6 +1005,6 @@ tracks:
       - from: suzuki-sprouts/fall-concert
       - from: beginners/holiday-session
         title: "Moving Up to Beginners!"
-        story: "For the Holiday Session you moved up from Sprouts to Beginners, playing holiday music and reading music with your new class."
+        story: "For the Holiday Session you moved up from Sprouts to Beginners, playing holiday music and reading music with your new class. On December 18 you played a holiday song at the Holiday Session concert."
       - from: beginners/bird-prints
       - from: beginners/sneak-peek
