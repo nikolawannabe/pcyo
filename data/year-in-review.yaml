@@ -496,6 +496,7 @@ tracks:
             - { label: "Swan Lake", composer: "Tchaikovsky", video: "6R8niFvo4wk" }  # Act 2 No. 10 Scène · London Symphony Orchestra
             - { label: "Carmen", composer: "Bizet", video: "o1EuDkmTPKQ" }  # Suite No. 2: Habanera · London Symphony Orchestra, Sir Neville Marriner
       - key: holiday-session
+        events: [holiday-session]
         when: "Dec 4, 11 & 18, 2026"
         title: "Holiday Sound Sprouts"
         story: "In the Holiday Session you sang Deck the Halls, Jingle Bells and Jingle Jingle Little Bell, chanted Five Little Snowmen and moved to music from the Nutcracker."
