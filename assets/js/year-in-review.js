@@ -128,12 +128,15 @@
     if (!a || (hasRecordings(kind) && window.PCYOViolinNotes.play(a, hz, output()))) return;
     tone(hz, a.currentTime, seconds, loud, brightest);
   }
-  // "You got it!": four quick bell notes going up (a D major chord), so it can't be taken for a buzzer
+  // "You got it!": quick notes going up (violin_notes.win in the data), so it can't be taken for a buzzer. They're Case's
+  // plucked violin notes, or computer bells when the recordings haven't loaded.
   function chime(at) {
     var a = ctx();
     if (!a) return;
-    ["D5", "F#5", "A5", "D6"].forEach(function (note, i) {
-      var starts = at + i * CHIME_GAP_SECONDS, bell = a.createOscillator(), gain = a.createGain();
+    D.violin_notes.win.forEach(function (note, i) {
+      var starts = at + i * CHIME_GAP_SECONDS;
+      if (window.PCYOViolinNotes.play(a, freq(note), output(), starts, true)) return;
+      var bell = a.createOscillator(), gain = a.createGain();
       bell.type = "sine";
       bell.frequency.value = freq(note);
       gain.gain.setValueAtTime(0.0001, starts);
@@ -1034,6 +1037,7 @@
       var fb = feedback(), countEl = h("p", { class: "yir-count", "aria-live": "off" }, "");
       var showCount = h("input", { type: "checkbox", id: "yir-show-count", checked: true });
       var target = 0, running = false, timer = null, beat = 60 / a.tempo;
+      readyNotes("violin"); // for the chime
       var come = h("button", { type: "button", class: "yir-pad", disabled: true, onclick: function () {
         var c = ctx(); if (!c || !running) return;
         // Judge the tap against when the beat is heard, not when it was scheduled: speakers and

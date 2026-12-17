@@ -188,6 +188,7 @@ violin_notes:
   folder: "/media/violin"
   instruments: [violin, viola]
   notes: [G3, A3, B3, C4, D4, E4, F4, Fs4, G4, A4, B4, C5, Cs5, D5, E5, Fs5, G5, Gs5, A5, B5]
+  win: [G4, B4, D5, G5]  # "You got it!" in Count In: quick rising notes, left ringing (Case's pick, Dec 16, 2026)
 
 # Bird Prints, the snowy fingerboard game (assets/js/bird-prints.js), for each instrument. Places are counted in
 # semitones above the open string, so "G4" in a scale is the G string, four semitones up (the letter is the string, not
