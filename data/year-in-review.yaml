@@ -120,7 +120,14 @@ labels:
   shelf_empty: "Your shelf is ready. Win a game to fill it!"
   shelf_keepsake: "{name} goes on your shelf!"
   bird_goal_more: "Play any scale to earn the finch."
-  bird_other_instrument: "Try another instrument"
+  bird_next_scale: "Next scale: {scale}"
+  bird_next_instrument: "Next instrument: {instrument}"
+  share_game: "Share this game"
+  share_game_text: "Try “{game}”, a little music game from the Peninsula Community Youth Orchestra."  # or the game's own `share:`, if it has one
+  share_bird_text: "Can you help the finch hop up {scale} on the {instrument}? It's a little music game from the Peninsula Community Youth Orchestra."
+  share_game_copied: "Link copied! Paste it in a message to a friend."
+  share_game_by_hand: "Copy this link and send it to a friend."
+  share_game_link: "Link to this game"
   globe_look: "Drag across the globe to look around inside."
   globe_shake: "Shake the globe"
   globe_open: "See your snow globe"
@@ -360,8 +367,8 @@ more_games:
         - key: any-bird-prints
           title: "Bird Prints: Every Instrument"
           keepsake: bird
-          story: "Pick any instrument, even one you've never played, and help the finch hop up a scale."
-          activity: { kind: bird_prints, scales: [G, D, C, A, D-dorian, E-dorian, D-two-octaves], say_next: true, longer: true, any_instrument: true }
+          story: "Try every instrument, even ones you've never played, and help the finch hop up a scale."
+          activity: { kind: bird_prints, scales: [G, D, C, A, D-dorian, E-dorian, D-two-octaves], say_next: true, longer: true, any_instrument: true, instruments: [violin, viola, cello, bass] }
         - { key: snowman-rhythm, title: "Snowman Rhythm", keepsake: snowman, from: suzuki-sprouts/end-of-year-concert, story: "Suzuki Sprouts play Twinkle to this rhythm." }
         - { key: count-in, title: "Count In", keepsake: marimba, from: beginners/sneak-peek, story: "Edelweiss is in 3/4, so count ONE-two-three. The open strings wait four measures, then come in." }
         - { key: icicles, title: "Open-String Icicles", keepsake: icicle, from: adult-strings/family-concert, story: "Pick an instrument and listen for its four open strings." }
@@ -418,7 +425,8 @@ more_games:
 #   bird_prints: play a scale up a snowy fingerboard. Set what the class needs: `tapes` (uncovered first; without it
 #     they're a hint), `glow` (the next place shines), `say_next` (names the next note),
 #     `low_two` (shows low second finger, which has no tape), `longer` (past one octave), `instruments` (only these),
-#     `scales` (which ones, in order: names from bird_prints.scale_names)
+#     `scales` (which ones, in order: names from bird_prints.scale_names), `any_instrument` (More Games: buttons to
+#     switch between the `instruments` listed, in that order)
 #   checklist: tick practice steps               count_in: count the intro, come in on beat ONE
 # A stop or track can have `towns:` with a `Sequim:` and a `Port Angeles:` entry: for a student whose code
 # names that town, its fields (when, story, keepsake, activity, favorites…) replace the shared ones. Players

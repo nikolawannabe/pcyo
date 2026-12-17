@@ -348,10 +348,14 @@
   // Progress is kept apart from the player's own year, so nothing here changes their windows, globe or instrument: the
   // activities get a stand-in player, with a code of its own and no instrument (so every game asks which one to play).
   // The address follows along (?more, ?more=snowman-rhythm), so any game's link can be copied from the address bar;
-  // it never holds the player's code. Leaving More Games puts the address the family came with back.
+  // it never holds the player's code. Bird Prints adds the instrument and scale (&instrument=cello&scale=D).
+  // Leaving More Games puts the address the family came with back.
   var MORE_LINK = /[?&]more(?:=([\w-]*))?(?:&|$)/;
   var ownAddress = MORE_LINK.test(window.location.search) ? "" : window.location.search;
   function showAddress(search) { window.history.replaceState(null, "", window.location.pathname + search); }
+  function gameAddress(game, choice) { // `choice`: what the player picked inside the game, { instrument, scale }
+    return "?more=" + game.key + Object.keys(choice || {}).map(function (name) { return "&" + name + "=" + encodeURIComponent(choice[name]); }).join("");
+  }
   function morePlayer(player) { return { code: (player.code || "group-" + (player.track || "guest")) + "-more", track: player.track, instrument: "" }; }
   function moreGames() { return D.more_games.groups.reduce(function (all, group) { return all.concat(group.games); }, []); }
   function wonGames(player) {
@@ -529,10 +533,14 @@
   }
   function moreCount(won) { return L.more_won.replace("{n}", won.length).replace("{m}", moreGames().length); }
 
-  function moreGameScreen(player, index) {
+  // `choice`: the instrument and scale a Bird Prints link asks for
+  function moreGameScreen(player, index, choice) {
     var games = moreGames(), game = games[index], activity = activityOf(game), standIn = morePlayer(player);
     var after = h("div", { class: "yir-after", "aria-live": "polite" });
-    showAddress("?more=" + game.key);
+    var share = shareGame(game);
+    showAddress(gameAddress(game));
+    activity.choice = choice || {};
+    activity.chose = function (now, words) { showAddress(gameAddress(game, now)); share.update(now, words); };
     function finished() {
       var key = progressKey(standIn), prog = load(key, { done: {} });
       prog.done[game.key] = true;
@@ -554,7 +562,37 @@
       h("h1", { class: "yir-title" }, game.title),
       h("p", { class: "yir-lede" }, game.story),
       ACTIVITIES[activity.kind](activity, standIn, finished),
-      after));
+      after,
+      share.element));
+  }
+
+  // Share this game: a link to it for a friend, with a few words. Phones open their share menu; where there's none
+  // (most computers) the link is copied. The link is made from the game alone, so it never holds a student's code or name.
+  function shareGame(game) {
+    var search = gameAddress(game), words = (game.share || L.share_game_text).replace("{game}", game.title);
+    var said = h("p", { class: "yir-feedback", role: "status" }), slot = h("div");
+    function address() { return window.location.origin + window.location.pathname + search; }
+    function copied() { said.textContent = L.share_game_copied; }
+    function showLink() { // copying isn't allowed here: show the link, selected, to copy by hand
+      var field = h("input", { class: "yir-input yir-share__link", readonly: true, value: address(), "aria-label": L.share_game_link });
+      slot.textContent = ""; add(slot, field); field.select();
+      said.textContent = L.share_game_by_hand;
+    }
+    function copy() {
+      if (!navigator.clipboard) { showLink(); return; }
+      navigator.clipboard.writeText(words + " " + address()).then(copied, showLink);
+    }
+    var button = h("button", { type: "button", class: "yir-share__button", onclick: function () {
+      stopSound(); said.textContent = ""; slot.textContent = "";
+      if (!navigator.share) { copy(); return; }
+      navigator.share({ title: game.title, text: words, url: address() }).catch(function (problem) {
+        if (problem.name !== "AbortError") copy(); // AbortError: closed without sharing
+      });
+    } }, L.share_game);
+    return {
+      element: h("div", { class: "yir-share" }, button, said, slot),
+      update: function (choice, newWords) { search = gameAddress(game, choice); words = newWords; said.textContent = ""; slot.textContent = ""; }
+    };
   }
 
   // the shelf: each keepsake won in More Games, so many to a board, with some boards still to fill. Tall beside the
@@ -919,47 +957,30 @@
     },
 
     // Bird Prints: a bird plays a scale up a snowy fingerboard (bird-prints.js). The instrument comes from the code, or
-    // the player picks it; an activity may be for some instruments only (`instruments:`).
+    // the player picks it; an activity may be for some instruments only (`instruments:`). In More Games
+    // (`any_instrument:`) it's everyInstrument, below.
     bird_prints: function (a, player, done) {
+      if (a.any_instrument) return everyInstrument(a, player, done);
       var kinds = a.instruments || Object.keys(D.bird_prints.instruments), known = instrumentOf(player);
       var board = h("div"), star = h("div", { "aria-live": "polite" }), box = h("div", null, board, star);
       function startBird(kind) {
-        var instrument = { strings: D.instruments[kind].strings }, fields = D.bird_prints.instruments[kind];
-        Object.keys(fields).forEach(function (field) { instrument[field] = fields[field]; });
-        var words = L;
-        if (a.any_instrument) { // More Games: no star to win, and the finch goes on the shelf
-          words = {};
-          for (var label in L) words[label] = L[label];
-          words.bird_goal = L.bird_goal_more; words.bird_star_left = "";
-        }
         board.textContent = "";
-        add(board, window.PCYOBirdPrints.mount({ activity: a, instrument: instrument, labels: words,
-          scales: scalesFor(a, kind), names: D.bird_prints.scale_names, played: scalesPlayed(player, kind),
-          startSound: startSound, stopSound: stopSound,
-          done: function (scale) { // any scale finishes the stop and earns the bird; all of them earn the star
-            var key = progressKey(player), prog = load(key, { done: {} }), played = scalesPlayed(player, kind);
-            prog.scales = prog.scales || {};
-            prog.scales[kind] = played.indexOf(scale) < 0 ? played.concat(scale) : played;
-            save(key, prog); done(); showStar(kind);
-          },
-          play: function (hz) { playNote(kind, hz, BIRD_NOTE_SECONDS, 0.2, BIRD_NOTE_BRIGHTEST); } }));
-        readyNotes(kind);
+        add(board, birdBoard(a, player, kind, { done: function () { done(); showStar(kind); } })); // any scale finishes the stop and earns the bird; all of them earn the star
         showStar(kind);
-        if (a.any_instrument) add(board, h("button", { type: "button", class: "yir-link", onclick: function () { stopSound(); ask(); } }, L.bird_other_instrument));
       }
       function showStar(kind) {
         star.textContent = "";
-        if (!a.any_instrument && playedEveryScale(player, a, kind)) add(star, h("p", { class: "yir-keepsake" },
+        if (playedEveryScale(player, a, kind)) add(star, h("p", { class: "yir-keepsake" },
           h("span", { class: "yir-keepsake__icon", "aria-hidden": "true" }, window.PCYOSnowGlobe.icon("star-of-david", 64)),
           h("span", null, L.keepsake.replace("{name}", keepsakeName("star-of-david", player)))));
       }
       function pick(kind) { // remembered, so the same bird and instrument stand in the globe
         var key = progressKey(player), prog = load(key, { done: {} });
-        if (!a.any_instrument) { prog.instrument = kind; save(key, prog); }
+        prog.instrument = kind; save(key, prog);
         startBird(kind);
       }
       if (kinds.length === 1) startBird(kinds[0]);
-      else if (!a.any_instrument && kinds.indexOf(known) >= 0) startBird(known);
+      else if (kinds.indexOf(known) >= 0) startBird(known);
       else ask();
       function ask() { board.textContent = ""; add(board, h("div", { class: "yir-activity" }, h("h2", { class: "yir-subtitle" }, L.instrument_q), h("div", { class: "yir-choices" }, kinds.map(function (kind) {
         return h("button", { type: "button", class: "yir-chip", onclick: function () { pick(kind); } }, D.instruments[kind].name);
@@ -1035,6 +1056,72 @@
     }
   };
 
+  // a Bird Prints board for one instrument, which remembers each scale finished. options: done(scale), and, all
+  // optional, scale (the one to open on), picked(scale) and labels
+  function birdBoard(a, player, kind, options) {
+    var instrument = { strings: D.instruments[kind].strings }, fields = D.bird_prints.instruments[kind];
+    Object.keys(fields).forEach(function (field) { instrument[field] = fields[field]; });
+    readyNotes(kind);
+    return window.PCYOBirdPrints.mount({ activity: a, instrument: instrument, labels: options.labels || L,
+      scales: scalesFor(a, kind), scale: options.scale, picked: options.picked, names: D.bird_prints.scale_names, played: scalesPlayed(player, kind),
+      startSound: startSound, stopSound: stopSound,
+      done: function (scale) {
+        var key = progressKey(player), prog = load(key, { done: {} }), played = scalesPlayed(player, kind);
+        prog.scales = prog.scales || {};
+        prog.scales[kind] = played.indexOf(scale) < 0 ? played.concat(scale) : played;
+        save(key, prog); options.done(scale);
+      },
+      play: function (hz) { playNote(kind, hz, BIRD_NOTE_SECONDS, 0.2, BIRD_NOTE_BRIGHTEST); } });
+  }
+
+  // Bird Prints in More Games: every instrument, one tap apart. The instruments stay above the board, ticked once all
+  // their scales are played; changing instrument keeps the scale when the new one has it; and after each scale there's
+  // a button for the next scale and one for the next instrument.
+  function everyInstrument(a, player, done) {
+    var kinds = a.instruments, names = D.bird_prints.scale_names, words = {}; // no star to win here, and the finch goes on the shelf
+    for (var label in L) words[label] = L[label];
+    words.bird_goal = L.bird_goal_more; words.bird_star_left = "";
+    var kind = kinds.indexOf(a.choice.instrument) >= 0 ? a.choice.instrument : kinds[0], scale = a.choice.scale;
+    var board = h("div"), next = h("div", { class: "yir-actions" });
+    var tabs = kinds.map(function (one) { return h("button", { type: "button", class: "yir-chip", onclick: function () { open(one, scale); } }); });
+    function chose(picked) { // the address and the Share button follow along
+      scale = picked; next.textContent = "";
+      var said = names[scale].replace(", ", " in "); // "D major, two octaves" inside a sentence
+      a.chose({ instrument: kind, scale: scale }, L.share_bird_text.replace("{scale}", said).replace("{instrument}", D.instruments[kind].name.toLowerCase()));
+    }
+    function showTabs() {
+      tabs.forEach(function (tab, i) {
+        tab.textContent = D.instruments[kinds[i]].name + (playedEveryScale(player, a, kinds[i]) ? " ✓" : "");
+        tab.setAttribute("aria-pressed", String(kinds[i] === kind));
+      });
+    }
+    function open(newKind, wanted) {
+      stopSound();
+      kind = newKind;
+      var scales = scalesFor(a, kind);
+      chose(scales.indexOf(wanted) >= 0 ? wanted : scales[0]);
+      showTabs();
+      board.textContent = "";
+      add(board, birdBoard(a, player, kind, { labels: words, scale: scale, picked: chose, done: function () { done(); showTabs(); offerNext(); } }));
+    }
+    function go(newKind, wanted) { // from a button under the board: back up to the top of the game
+      open(newKind, wanted);
+      box.scrollIntoView({ block: "start" });
+      tabs[kinds.indexOf(newKind)].focus({ preventScroll: true });
+    }
+    function offerNext() {
+      var played = scalesPlayed(player, kind), left = scalesFor(a, kind).filter(function (one) { return played.indexOf(one) < 0; });
+      var nextKind = kinds[(kinds.indexOf(kind) + 1) % kinds.length];
+      next.textContent = "";
+      add(next, [
+        left.length ? h("button", { type: "button", class: "yir-button", onclick: function () { go(kind, left[0]); } }, L.bird_next_scale.replace("{scale}", names[left[0]])) : null,
+        h("button", { type: "button", class: "yir-button", onclick: function () { go(nextKind, scale); } }, L.bird_next_instrument.replace("{instrument}", D.instruments[nextKind].name))]);
+    }
+    var box = h("div", { class: "yir-bird-all" }, h("div", { class: "yir-choices", role: "group", "aria-label": L.instrument_q }, tabs), board, next);
+    open(kind, scale);
+    return box;
+  }
+
   function disableAll(container) { container.querySelectorAll("button").forEach(function (b) { b.disabled = true; }); }
 
   // ---------- start ----------
@@ -1043,7 +1130,8 @@
   var moreLink = MORE_LINK.exec(window.location.search);
   if (moreLink) { // straight to More Games, or to one of its games (a name we don't know shows them all)
     var visitor = load(PLAYER_KEY, null) || {}, linked = moreGames().map(function (game) { return game.key; }).indexOf(moreLink[1]);
-    if (linked >= 0) moreGameScreen(visitor, linked); else moreScreen(visitor);
+    var asked = new URLSearchParams(window.location.search), choice = { instrument: asked.get("instrument"), scale: asked.get("scale") };
+    if (linked >= 0) moreGameScreen(visitor, linked, choice); else moreScreen(visitor);
   }
   else if (fromLink) openCode(fromLink);
   else {

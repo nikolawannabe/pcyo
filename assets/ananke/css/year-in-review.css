@@ -89,7 +89,7 @@
 .yir-button:disabled, .yir-pad:disabled { background: var(--yir-glass-strong); color: var(--yir-ice); box-shadow: none; opacity: 0.55; cursor: default; transform: none; }
 .yir-pad { min-width: 9rem; min-height: 4.5rem; font-size: 1.4rem; border-radius: 2.25rem; }
 .yir-link { background: none; border: none; color: var(--yir-frost-gold); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; padding: 0.6rem 0; min-height: 2.75rem; }
-.yir-play {
+.yir-play, .yir-share__button {
   min-height: 3rem; padding: 0.5rem 1.2rem; border-radius: 1.5rem; cursor: pointer; font-weight: 700;
   border: 1.5px solid var(--yir-aurora-teal); background: rgba(79, 227, 193, 0.1); color: var(--yir-ice); box-shadow: var(--yir-glow-teal);
 }
@@ -224,6 +224,11 @@
 /* the globe itself is drawn by assets/js/snow-globe.js */
 .yir-globe-canvas { display: block; width: 100%; max-width: 26rem; /* same as min(26rem, 100%), which the deploy's LibSass cannot read */ aspect-ratio: 1 / 1.23; /* GLOBE_HEIGHT in snow-globe.js */ touch-action: pan-y; cursor: grab; margin: 1rem auto; }
 .yir-shared:not(:empty) { margin: 1rem 0; text-align: center; }
+/* Share this game, under every More Games game */
+.yir-share { margin: 1.5rem 0; padding-top: 1rem; border-top: 1px solid var(--yir-glass-line); }
+.yir-input.yir-share__link { width: 100%; max-width: 32rem; box-sizing: border-box; text-transform: none; letter-spacing: normal; font-size: 1rem; }
+/* Bird Prints in More Games: stop short of the top of the window when a button under the board leads back up */
+.yir-bird-all { scroll-margin-top: 1rem; }
 .yir-shared__img { display: block; width: 100%; max-width: 24rem; margin: 0 auto 0.5rem; border-radius: 1rem; border: 1px solid var(--yir-glass-line); }
 .yir-card__fav { font-size: 1.15rem; font-weight: 700; }
 

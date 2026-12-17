@@ -7,6 +7,7 @@
     activity   the stop's `activity:` in data/year-in-review.yaml; what its fields mean is explained there
     instrument one of its `bird_prints.instruments`, plus `strings` (["G3", "D4", …], lowest first)
     scales     the scales to offer, first one first (["G", "D"]); names: what each is called ({ G: "G major" })
+    scale      the one to open on, if not the first; picked(scale) is called whenever the student chooses one (optional)
     played     the scales this player has already finished
     labels     the game's words (bird_… ones are used here)
     play(hz)   sounds a note
@@ -154,7 +155,7 @@
     const openNotes = instrument.strings.map(noteNumber);              // each string's open note, as a MIDI number
     const stringNames = instrument.strings.map(note => note[0]);
     const tapes = instrument.tapes || {}, hasTapes = Object.keys(tapes).length > 0;
-    const scaleNames = options.scales;
+    const scaleNames = options.scales, picked = options.picked || (() => {});
 
     function noteNumber(note) { return NATURALS[note[0]] + 12 * (Number(note[note.length - 1]) + 1); } // "G3" → 55; open strings have no sharps
     const pitch = place => openNotes[place.string] + place.semitones;
@@ -167,7 +168,7 @@
       return written.split(" ").map(text => ({ string: stringNames.indexOf(text[0]), semitones: Number(text.slice(1)) }));
     }
 
-    let scale = scaleNames[0], steps = [], lines = [], at = 0, home = null;
+    let scale = scaleNames.includes(options.scale) ? options.scale : scaleNames[0], steps = [], lines = [], at = 0, home = null;
     let uncovered = {}, hinting = false, watching = false, round = 0, hintRound = 0, timers = [];
     const snowSeed = Math.floor(Math.random() * 1000);
 
@@ -210,7 +211,7 @@
     const goal = make("p", "yir-note");
     const says = make("p", "yir-feedback yir-bird__says"), holder = make("div", "yir-bird__holder"), actions = make("div", "yir-actions");
     says.setAttribute("role", "status");
-    const scaleButtons = scaleNames.map(name => button("yir-chip", names[name], () => { scale = name; draw(); }));
+    const scaleButtons = scaleNames.map(name => button("yir-chip", names[name], () => { scale = name; picked(name); draw(); }));
     const hintButton = button("yir-link", "", toggleHint);
     scalePicks.append(...scaleButtons);
     const showMeButton = button("yir-play", labels.bird_show_me, showMe);
