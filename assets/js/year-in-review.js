@@ -287,8 +287,10 @@
     var own = instrumentOf(player), ins = D.instruments[own] ? D.instruments[own].name.toLowerCase() : L.instrument_unknown;
     return name.replace("{instrument}", ins);
   }
-  // the player's instrument: from their code, or the one they picked in Bird Prints (kept with their progress)
-  function instrumentOf(player) { return player.instrument || load(progressKey(player), {}).instrument || ""; }
+  // the player's instrument: from their code, their track (`plays:`), or the one they picked in Bird Prints (kept
+  // with their progress)
+  function instrumentOf(player) { return player.instrument || trackPlays(player) || load(progressKey(player), {}).instrument || ""; }
+  function trackPlays(player) { var t = trackOf(player.track); return (t && t.plays) || ""; }
   // Bird Prints: the scales an activity offers on an instrument, the ones this player finished on it, and whether
   // that's all of them (which puts a Star of David in the globe)
   function scalesFor(activity, kind) {
@@ -326,7 +328,7 @@
     for (var f in t) out[f] = t[f];
     var joined = firstConcert(player);
     out.stops = t.stops.map(function (s) { return forTown(s, player.town); }).filter(function (s) {
-      return !beforeJoining(s, joined) && !skippedOptional(s, player);
+      return !beforeJoining(s, joined) && !skippedOptional(s, player) && !needsStringsTheyLack(s, player);
     });
     return out;
   }
@@ -348,6 +350,13 @@
       var e = D.events[eventPlace(k)];
       return e && e.optional && !GC.tookPart(player, e.bit);
     });
+  }
+  // a game for string players, for a student whose code names no instrument: they may play wind or percussion,
+  // which codes can't say (Case, Dec 18, 2026). Concert stops stay (the student earned them), and so do tracks
+  // whose players all play one instrument (`plays:`). Players with no code choose their instrument, as before.
+  function needsStringsTheyLack(stop, player) {
+    if (!player.code || player.instrument || trackPlays(player) || (stop.events && stop.events.length)) return false;
+    return !!stop.activity && D.string_activities.indexOf(stop.activity.kind) >= 0;
   }
   // a stop about concerts that all happened before the student's first one (stops with no concerts always stay)
   function beforeJoining(stop, joined) {

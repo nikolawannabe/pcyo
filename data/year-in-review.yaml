@@ -243,6 +243,10 @@ violin_notes:
 #     on the note it started on: a viola's G major has only one octave in first position (Case, Dec 16, 2026)
 # An activity offers its `scales:` (those its instrument has). Playing one finishes the stop and earns the bird;
 # playing them all adds a Star of David to the globe (Case, Dec 16, 2026).
+# Games that need a string instrument. A student whose code names no instrument (they may play wind or percussion,
+# which codes can't say) doesn't get these windows, except on concert stops (Case, Dec 18, 2026).
+string_activities: [bird_prints, strings, icicles]
+
 bird_prints:
   scale_names:
     C: "C major, two octaves"
@@ -474,6 +478,8 @@ more_games:
 #     `scales` (which ones, in order: names from bird_prints.scale_names), `any_instrument` (More Games: buttons to
 #     switch between the `instruments` listed, in that order)
 #   checklist: tick practice steps               count_in: count the intro, come in on beat ONE
+# A track can say `plays:` (an instrument) when all its players play it: a student whose code names no instrument
+# then plays that one, without being asked.
 # A stop or track can have `towns:` with a `Sequim:` and a `Port Angeles:` entry: for a student whose code
 # names that town, its fields (when, story, keepsake, activity, favorites…) replace the shared ones. Players
 # without a code see the shared fields. Keep `todo:` lines on the stop itself, not inside `towns:` (the page
@@ -566,6 +572,7 @@ tracks:
             - { label: "🚂🚃🚃 Very very favorite!", correct: true, feedback: "Choo choo! Next term you'll sing I've Been Working on the Railroad." }
   suzuki-sprouts:
     name: "Suzuki Sprouts"
+    plays: violin  # Suzuki Sprouts are violin only (Case, Dec 18, 2026)
     favorites: ["Twinkle 'taka taka stop stop'", "Taka taka stop stop on E", "Up Like a Rocket", "The Stuffy Song", "The Rest Position Song", "The Ant Song", "Dancing with scarves", "Jingle Bells"]  # pieces they played
     picker: "Suzuki Sprouts"
     stops:
@@ -1016,6 +1023,7 @@ tracks:
   # are other groups' stops (`from: group/stop`), with anything written beside `from` used instead.
   sprouts-to-beginners-fall:
     name: "Sprouts → Beginners"
+    plays: violin  # they started as Suzuki Sprouts
     picker_hidden: true  # families get here by their link only
     favorites: ["Twinkle 'taka taka stop stop'", "Up Like a Rocket", "The Stuffy Song", "Moving up to Beginners", "My first open strings"]
     stops:
@@ -1040,6 +1048,7 @@ tracks:
       - from: beginners/sneak-peek
   sprouts-to-beginners-holiday:
     name: "Sprouts → Beginners"
+    plays: violin  # they started as Suzuki Sprouts
     picker_hidden: true
     favorites: ["Twinkle 'taka taka stop stop'", "Up Like a Rocket", "The Stuffy Song", "Moving up to Beginners", "Jingle Bells"]
     stops:
