@@ -71,6 +71,7 @@ breaks:
   - { start: 2026-11-11, end: 2026-11-11, label: Veterans Day, who: all }
   - { start: 2026-11-23, end: 2026-11-27, label: Thanksgiving Break, who: all }
   - { start: 2026-12-21, end: 2027-01-01, label: Winter Break, who: all }
+  - { start: 2027-01-04, end: 2027-01-08, label: First week of January, who: Christine }
   - { start: 2027-01-18, end: 2027-01-18, label: Martin Luther King Jr. Day, who: all }
   - { start: 2027-02-15, end: 2027-02-15, label: Presidents’ Day, who: all }
   - { start: 2027-02-19, end: 2027-02-19, label: Midwinter Break, who: Christine }
