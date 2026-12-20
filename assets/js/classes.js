@@ -28,6 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const terms = data.terms;              // visible terms, in date order
   const classes = data.classes;
   const termLength = data.termLength;    // e.g. "about 8 weeks, with each class meeting once or twice a week"
+  const breaks = data.breaks || [];      // days off from terms.yaml: { start, end, label, who } ("all" or a teacher)
 
   // Classes without a "terms" list meet in the three regular terms.
   const REGULAR_TERMS = ['fall', 'winter', 'spring'];
@@ -298,6 +299,27 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // One teacher's days off inside a term, for the term box, e.g.
+  // "No class for Christine's classes: Jan 4 – Jan 8 (First week of January); Feb 19 (Midwinter Break). "
+  // Days off for everyone ("all") are left to the chart above.
+  function teacherDaysOff(term) {
+    const byTeacher = {};
+    breaks
+      .filter(day => day.who && day.who !== 'all')
+      .filter(day => toDate(day.start) <= term.endDate && toDate(day.end) >= term.startDate)
+      .sort((a, b) => toDate(a.start) - toDate(b.start))
+      .forEach(day => {
+        const start = toDate(day.start), end = toDate(day.end);
+        const when = start.getTime() === end.getTime()
+          ? shortDate(start)
+          : `${shortDate(start)} – ${shortDate(end)}`;
+        (byTeacher[day.who] = byTeacher[day.who] || []).push(`${when} (${day.label})`);
+      });
+    return Object.entries(byTeacher)
+      .map(([teacher, days]) => `No class for ${teacher}'s classes: ${days.join('; ')}. `)
+      .join('');
+  }
+
   // The box under the chart: term name, dates, how long it is, who can join.
   function drawTermPanel(term) {
     panel.style.setProperty('--term', term.color);   // the panel's left edge and icon (class-finder.css)
@@ -325,7 +347,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Some classes start before the term ("early" in terms.yaml), e.g. "Christine's … start a week early (Mar 22)."
     const early = term.early ? `${term.early.label} (${shortDate(toDate(term.early.start))}). ` : '';
 
-    panelNote.innerHTML = length + early
+    panelNote.innerHTML = length + early + teacherDaysOff(term)
       + (term.join_note ? term.join_note + ' ' : '')
       + (newClasses.length ? `<b>New this term:</b> ${newClasses.join(', ')}. ` : '')
       + (term.page ? `<a href="${term.page}">Details and registration</a>` : '');

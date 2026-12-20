@@ -20,10 +20,11 @@
   // Show toggles (icon + text, on/off): remembered per visitor. They only affect this chart; the full calendar always shows everything.
   // When the page offers a single kind, the toggles are hidden: that kind is always on and nothing is remembered,
   // so this page doesn't overwrite what the visitor picked on a page with all the toggles.
-  var KEY = 'pcyo-timeline-show';
+  // /classes/ offers fewer kinds than Current Students, so it remembers its own choice under its own key.
+  var pickTerms = svg.dataset.pickTerms === 'true';   // tapping a term bar picks its classes (/classes/ only)
+  var KEY = pickTerms ? 'pcyo-timeline-show-classes' : 'pcyo-timeline-show';
   var controls = document.getElementById('tlControls');
   var remember = !controls.hidden;
-  var pickTerms = svg.dataset.pickTerms === 'true';   // tapping a term bar picks its classes (/classes/ only)
   var boxes = Array.prototype.slice.call(controls.querySelectorAll('[data-show]'));
   function isOn(b) { return b.getAttribute('aria-pressed') === 'true'; }
   if (remember) try {

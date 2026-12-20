@@ -5,6 +5,7 @@
   Takes a dict:
     show       which kinds of dates the page offers: any of "concert", "registration", "instrument", "off".
                Optional; all four if left out. With only one kind, it is always on and the "Show:" buttons are hidden.
+    on         which of those kinds start switched on. Optional; if left out, only days off start on.
     pickTerms  true when tapping a term bar should show that term's classes (the /classes/ page, which loads
                classes.js to listen for it). Otherwise tapping a term bar just shows its dates.
   Examples: {{ partial "term-timeline.html" (dict "show" (slice "registration") "pickTerms" true) }}
@@ -16,6 +17,7 @@
 {{- $pickTerms := .pickTerms | default false -}}
 {{- /* One kind: nothing to choose, so it is shown and its button is hidden. */ -}}
 {{- $single := eq (len $kinds) 1 -}}
+{{- $on := .on | default (slice "off") -}}
 {{- $D := site.Data.terms -}}
 {{- $terms := where $D.terms "hidden" "!=" true -}}
 {{- $classes := site.Data.classes -}}
@@ -229,16 +231,16 @@
 <div id="tlControls" class="f6 mb1"{{ if $single }} hidden{{ end }}>
   <span class="b mr2">Show:</span>
   {{- if in $kinds "concert" }}
-  <button type="button" class="tl-toggle" data-show="concert" aria-pressed="{{ or $single false }}"><svg width="18" height="18" viewBox="-11 -11 22 22" aria-hidden="true" class="v-mid"><use href="#ico-concert-pcyo" x="-11" y="-11" width="22" height="22"/></svg><svg width="18" height="18" viewBox="-11 -11 22 22" aria-hidden="true" class="v-mid mr1"><use href="#ico-concert-sco" x="-11" y="-11" width="22" height="22"/></svg>Concerts &amp; events</button>
+  <button type="button" class="tl-toggle" data-show="concert" aria-pressed="{{ or $single (in $on "concert") }}"><svg width="18" height="18" viewBox="-11 -11 22 22" aria-hidden="true" class="v-mid"><use href="#ico-concert-pcyo" x="-11" y="-11" width="22" height="22"/></svg><svg width="18" height="18" viewBox="-11 -11 22 22" aria-hidden="true" class="v-mid mr1"><use href="#ico-concert-sco" x="-11" y="-11" width="22" height="22"/></svg>Concerts &amp; events</button>
   {{- end }}
   {{- if in $kinds "registration" }}
-  <button type="button" class="tl-toggle" data-show="registration" aria-pressed="{{ or $single false }}"><svg width="18" height="18" viewBox="-11 -11 22 22" aria-hidden="true" class="v-mid mr1"><use href="#ico-registration" x="-11" y="-11" width="22" height="22"/></svg>Registration dates</button>
+  <button type="button" class="tl-toggle" data-show="registration" aria-pressed="{{ or $single (in $on "registration") }}"><svg width="18" height="18" viewBox="-11 -11 22 22" aria-hidden="true" class="v-mid mr1"><use href="#ico-registration" x="-11" y="-11" width="22" height="22"/></svg>Registration dates</button>
   {{- end }}
   {{- if in $kinds "instrument" }}
-  <button type="button" class="tl-toggle" data-show="instrument" aria-pressed="{{ or $single false }}"><svg width="18" height="18" viewBox="-11 -11 22 22" aria-hidden="true" class="v-mid mr1"><use href="#ico-instrument" x="-11" y="-11" width="22" height="22"/></svg>Instrument days</button>
+  <button type="button" class="tl-toggle" data-show="instrument" aria-pressed="{{ or $single (in $on "instrument") }}"><svg width="18" height="18" viewBox="-11 -11 22 22" aria-hidden="true" class="v-mid mr1"><use href="#ico-instrument" x="-11" y="-11" width="22" height="22"/></svg>Instrument days</button>
   {{- end }}
   {{- if in $kinds "off" }}
-  <button type="button" class="tl-toggle" data-show="off" aria-pressed="{{ or $single true }}"><svg width="18" height="18" viewBox="-11 -11 22 22" aria-hidden="true" class="v-mid"><use href="#ico-off-all" x="-11" y="-11" width="22" height="22"/></svg><svg width="18" height="18" viewBox="-11 -11 22 22" aria-hidden="true" class="v-mid mr1"><use href="#ico-off-teacher" x="-11" y="-11" width="22" height="22"/></svg>Days off</button>
+  <button type="button" class="tl-toggle" data-show="off" aria-pressed="{{ or $single (in $on "off") }}"><svg width="18" height="18" viewBox="-11 -11 22 22" aria-hidden="true" class="v-mid"><use href="#ico-off-all" x="-11" y="-11" width="22" height="22"/></svg><svg width="18" height="18" viewBox="-11 -11 22 22" aria-hidden="true" class="v-mid mr1"><use href="#ico-off-teacher" x="-11" y="-11" width="22" height="22"/></svg>Days off</button>
   {{- end }}
 </div>
 <div class="f6 gray mb2">

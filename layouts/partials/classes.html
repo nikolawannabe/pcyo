@@ -10,8 +10,9 @@
 <article class="cf ph3 ph5-l pv3 pv4-l f4 center mw8 lh-copy nested-links mid-gray">
   <h2 class="tc">{{ $T.year }} Classes and Ensembles</h2>
 
-  {{- /* New families only need registration dates here; the Current Students page shows every kind. */}}
-  {{ partial "term-timeline.html" (dict "show" (slice "registration") "pickTerms" true) }}
+  {{- /* New families need registration dates and the days off (teacher-only ones too) here; the Current Students
+         page shows every kind. */}}
+  {{ partial "term-timeline.html" (dict "show" (slice "registration" "off") "on" (slice "registration" "off") "pickTerms" true) }}
 
   <!-- Selected term: chosen by tapping a term on the chart above -->
   <div id="termPanel" class="class-finder__term-panel pa3 bg-white br2 mb3 f5" aria-live="polite">
@@ -88,5 +89,5 @@
   {{- $extra := dict "time" (partial "class-time.html" (dict "c" . "style" "short")) "exp_label" (partial "class-experience.html" .) "status" $status -}}
   {{- $cls = $cls | append (merge . $extra) -}}
 {{- end }}
-<script type="application/json" id="pcyo-data">{{ dict "terms" $terms "termLength" $T.term_length "classes" $cls | jsonify | safeJS }}</script>
+<script type="application/json" id="pcyo-data">{{ dict "terms" $terms "termLength" $T.term_length "breaks" ($T.breaks | default slice) "classes" $cls | jsonify | safeJS }}</script>
 {{ with resources.Get "js/classes.js" }}<script src="{{ .RelPermalink }}"></script>{{ end }}
