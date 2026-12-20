@@ -75,7 +75,7 @@ breaks:
   - { start: 2027-02-15, end: 2027-02-15, label: Presidents’ Day, who: all }
   - { start: 2027-02-19, end: 2027-02-19, label: Midwinter Break, who: Christine }
   - { start: 2027-04-05, end: 2027-04-09, label: Spring Break (PASD/SSD), who: all }
-  - { start: 2027-04-11, end: 2027-04-16, label: Spring Break, who: Christine }
+  - { start: 2027-04-13, end: 2027-04-15, label: Spring Break, who: Christine }
 
 # Marked on the calendar. type: concert | registration | instrument
 # Concerts also need org: PCYO or SCO (each gets its own lane on the chart).

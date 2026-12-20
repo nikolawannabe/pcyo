@@ -15,7 +15,6 @@ classes:
       - { date: 2026-11-02, term: fall, kind: class }
       - { date: 2026-11-09, term: fall, kind: class }
       - { date: 2026-11-16, term: fall, kind: makeup, location: "Trinity United Methodist Church, 100 N Blake Ave, Sequim" }
-      - { date: 2027-01-04, term: winter, kind: class }
       - { date: 2027-01-11, term: winter, kind: class }
       - { date: 2027-01-25, term: winter, kind: class }
       - { date: 2027-02-01, term: winter, kind: class }
@@ -26,6 +25,7 @@ classes:
       - { date: 2027-03-15, term: winter, kind: makeup }
       - { date: 2027-03-22, term: spring, kind: early }
       - { date: 2027-03-29, term: spring, kind: class }
+      - { date: 2027-04-12, term: spring, kind: class }
       - { date: 2027-04-19, term: spring, kind: class }
       - { date: 2027-04-26, term: spring, kind: class }
       - { date: 2027-05-03, term: spring, kind: class }
@@ -45,7 +45,6 @@ classes:
       - { date: 2026-11-30, term: holiday, kind: class }
       - { date: 2026-12-07, term: holiday, kind: class }
       - { date: 2026-12-14, term: holiday, kind: class }
-      - { date: 2027-01-04, term: winter, kind: class }
       - { date: 2027-01-11, term: winter, kind: class }
       - { date: 2027-01-25, term: winter, kind: class }
       - { date: 2027-02-01, term: winter, kind: class }
@@ -56,6 +55,7 @@ classes:
       - { date: 2027-03-15, term: winter, kind: makeup }
       - { date: 2027-03-22, term: spring, kind: early }
       - { date: 2027-03-29, term: spring, kind: class }
+      - { date: 2027-04-12, term: spring, kind: class }
       - { date: 2027-04-19, term: spring, kind: class }
       - { date: 2027-04-26, term: spring, kind: class }
       - { date: 2027-05-03, term: spring, kind: class }
@@ -174,7 +174,6 @@ classes:
       - { date: 2026-10-26, term: fall, kind: class }
       - { date: 2026-11-02, term: fall, kind: class }
       - { date: 2026-11-09, term: fall, kind: class }
-      - { date: 2027-01-04, term: winter, kind: class }
       - { date: 2027-01-11, term: winter, kind: class }
       - { date: 2027-01-25, term: winter, kind: class }
       - { date: 2027-02-01, term: winter, kind: class }
@@ -185,6 +184,7 @@ classes:
       - { date: 2027-03-15, term: winter, kind: makeup }
       - { date: 2027-03-22, term: spring, kind: early }
       - { date: 2027-03-29, term: spring, kind: class }
+      - { date: 2027-04-12, term: spring, kind: class }
       - { date: 2027-04-19, term: spring, kind: class }
       - { date: 2027-04-26, term: spring, kind: class }
       - { date: 2027-05-03, term: spring, kind: class }
@@ -233,7 +233,6 @@ classes:
       - { date: 2026-12-04, term: holiday, kind: class }
       - { date: 2026-12-11, term: holiday, kind: class }
       - { date: 2026-12-18, term: holiday, kind: class }
-      - { date: 2027-01-08, term: winter, kind: class }
       - { date: 2027-01-15, term: winter, kind: class }
       - { date: 2027-01-22, term: winter, kind: class }
       - { date: 2027-01-29, term: winter, kind: class }
@@ -244,6 +243,7 @@ classes:
       - { date: 2027-03-12, term: winter, kind: class }
       - { date: 2027-03-26, term: spring, kind: early, location: "First United Methodist Church, 110 E 7th St, Port Angeles" }
       - { date: 2027-04-02, term: spring, kind: class }
+      - { date: 2027-04-16, term: spring, kind: class }
       - { date: 2027-04-23, term: spring, kind: class }
       - { date: 2027-04-30, term: spring, kind: class }
       - { date: 2027-05-07, term: spring, kind: class }
@@ -252,7 +252,6 @@ classes:
   - name: Suzuki Sprouts
     town: Port Angeles
     dates:
-      - { date: 2027-01-08, term: winter, kind: class }
       - { date: 2027-01-15, term: winter, kind: class }
       - { date: 2027-01-22, term: winter, kind: class }
       - { date: 2027-01-29, term: winter, kind: class }
@@ -263,6 +262,7 @@ classes:
       - { date: 2027-03-12, term: winter, kind: class }
       - { date: 2027-03-26, term: spring, kind: early, location: "First United Methodist Church, 110 E 7th St, Port Angeles" }
       - { date: 2027-04-02, term: spring, kind: class }
+      - { date: 2027-04-16, term: spring, kind: class }
       - { date: 2027-04-23, term: spring, kind: class }
       - { date: 2027-04-30, term: spring, kind: class }
       - { date: 2027-05-07, term: spring, kind: class }
@@ -413,7 +413,6 @@ classes:
       - { date: 2026-12-04, term: holiday, kind: class }
       - { date: 2026-12-11, term: holiday, kind: class }
       - { date: 2026-12-18, term: holiday, kind: class }
-      - { date: 2027-01-08, term: winter, kind: class }
       - { date: 2027-01-15, term: winter, kind: class }
       - { date: 2027-01-22, term: winter, kind: class }
       - { date: 2027-01-29, term: winter, kind: class }
@@ -424,6 +423,7 @@ classes:
       - { date: 2027-03-12, term: winter, kind: class }
       - { date: 2027-03-26, term: spring, kind: early, location: "First United Methodist Church, 110 E 7th St, Port Angeles" }
       - { date: 2027-04-02, term: spring, kind: class }
+      - { date: 2027-04-16, term: spring, kind: class }
       - { date: 2027-04-23, term: spring, kind: class }
       - { date: 2027-04-30, term: spring, kind: class }
       - { date: 2027-05-07, term: spring, kind: class }
