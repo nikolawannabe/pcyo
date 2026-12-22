@@ -226,6 +226,8 @@ instruments:
 # Real plucked notes (assets/js/violin-notes.js), one file each ("s" is sharp), played by Case in December 2026 and tuned.
 # `instruments` are the ones that use them; a note that wasn't recorded borrows the nearest one, so the viola's C string is
 # the violin's G string slowed down until there are viola recordings. Cello and bass use the game's own tone.
+# D5, Fs5, G5 and Gs5 are the E5 slowed down or sped up: other strings hummed through the recordings of the last three,
+# and the D was dull and wavered (Case heard it, Dec 21, 2026). New recordings can replace those four files.
 violin_notes:
   folder: "/media/violin"
   instruments: [violin, viola]
