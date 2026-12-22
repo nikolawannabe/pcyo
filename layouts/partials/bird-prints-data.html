@@ -1,0 +1,23 @@
+{{- /*
+  Returns everything the Bird Prints page needs, for assets/js/bird-prints-page.js: data/bird-prints.yaml, plus what it
+  shares with Snow Globe Season (data/year-in-review.yaml): each instrument's name, strings, tapes and bird size, the
+  recorded notes, and the game's bird_… words. Only those are copied, because this is written into the public page and
+  the season's data also holds private notes.
+  Takes: the site's data (site.Data). Prints nothing.
+*/ -}}
+{{- $page := index . "bird-prints" }}
+{{- $season := index . "year-in-review" }}
+{{- $instruments := dict }}
+{{- range $kind := $page.instrument_order }}
+  {{- $tuning := index $season.instruments $kind }}
+  {{- $board := index $season.bird_prints.instruments $kind }}
+  {{- $shared := dict "name" $tuning.name "strings" $tuning.strings "bird_size" $board.bird_size "tapes" ($board.tapes | default dict)
+                      "written_scales" $board.scales "shifts" ($board.shifts | default dict) }}
+  {{- $instruments = merge $instruments (dict $kind (merge $shared (index $page.instruments $kind))) }}
+{{- end }}
+{{- $words := dict "stop" $season.labels.stop }}
+{{- range $label, $text := $season.labels }}
+  {{- if hasPrefix $label "bird_" }}{{ $words = merge $words (dict $label $text) }}{{ end }}
+{{- end }}
+{{- return merge $page (dict "instruments" $instruments "labels" (merge $words $page.labels)
+                             "violin_notes" (dict "folder" $season.violin_notes.folder "instruments" $season.violin_notes.instruments "notes" $season.violin_notes.notes)) }}

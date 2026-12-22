@@ -1,5 +1,5 @@
 /*
-  Bird Prints, a game in the year-in-review: a snowy fingerboard where a little bird plays a scale.
+  Bird Prints, a game in the year-in-review and on a page of its own (bird-prints-page.js): a snowy fingerboard where a little bird plays a scale.
   Twigs brush the snow off the finger tapes, then the student taps where a string crosses a tape. A right step
   leaves footprints and sounds the note; a wrong one is covered by snow again, and the bird hops back.
 
@@ -13,6 +13,10 @@
     play(hz)   sounds a note
     startSound(whenStopped), stopSound()  for Show me, which is music: see year-in-review.js
     done(scale) called when the student finishes a scale (each time)
+    hide_picks true when the page has its own way to choose a scale (optional)
+  An instrument may also have `written`, for scales worked out by scales.js: { [scale]: { fingers, reaches, notes } }, the
+  finger and hand shape for each place, and how each note is spelled in that key. A scale that also comes back down has
+  `turn` there, the first step on the way down, and may have `down`: { fingers, reaches, notes } for that half.
   The bird is the house finch in finch.js, the trees are pictures from game-art.js, colors and sizes from year-in-review.css (.yir-bird…).
   A place on the fingerboard is { string: 0 (lowest) to 3, semitones: above the open string }.
 */
@@ -32,6 +36,7 @@
   const CROWDED = 9;                                      // with more semitones than this, note names go beside the prints, not under
   const REACH = 21;                                       // how close to a spot a tap must land
   const TWIG_LIFT = 19;
+  const MARGIN_LETTERS = 6, FINGER_ROW = 17;              // how many letters fit beside the board, and the height of a row of them
   const LOW_TWO = 3;                                      // low second finger: one semitone above the first
   const TREES = [[26, 250, 54, "slim"], [297, 116, 54, "wide"], [27, 562, 74, "wide"], [298, 566, 58, "slim"]]; // [x, y of the trunk's foot, height, which]
   const TREE_SHAPE = { slim: 298 / 480, wide: 353 / 520 };  // each tree picture's width for its height
@@ -159,7 +164,7 @@
 
     function noteNumber(note) { return NATURALS[note[0]] + 12 * (Number(note[note.length - 1]) + 1); } // "G3" → 55; open strings have no sharps
     const pitch = place => openNotes[place.string] + place.semitones;
-    const nameOf = place => NOTE_NAMES[pitch(place) % 12];
+    const nameOf = place => (written().notes || {})[pitch(place) % 12] || NOTE_NAMES[pitch(place) % 12];
     const samePlace = (a, b) => a.string === b.string && a.semitones === b.semitones;
     const say = (label, words) => Object.keys(words || {}).reduce((text, key) => text.split(`{${key}}`).join(words[key]), labels[label]);
 
@@ -172,15 +177,32 @@
     let uncovered = {}, hinting = false, watching = false, round = 0, hintRound = 0, timers = [];
     const snowSeed = Math.floor(Math.random() * 1000);
 
+    const ownWay = () => (instrument.written || {})[scale] || {};       // this scale's own fingers and note names, if it has them
+    const comingDown = step => step >= ownWay().turn;                   // never, for a scale that only goes up
+    const written = (step = at) => comingDown(step) && ownWay().down || ownWay(); // the ones for that step: they can differ on the way down
+    const placeKey = place => stringNames[place.string] + place.semitones;
     const shiftedFinger = place => ((instrument.shifts || {})[scale] || {})[stringNames[place.string] + place.semitones];
     function fingerWords(place) {
       if (shiftedFinger(place)) return say("bird_shifted", { n: shiftedFinger(place) });
-      const finger = instrument.fingers[place.semitones];
-      return !finger ? "" : /^\d$/.test(finger) ? say("bird_finger", { n: finger }) : finger;
+      const own = (written().fingers || {})[placeKey(place)], reach = (written().reaches || {})[placeKey(place)];
+      const finger = own || instrument.fingers[place.semitones];
+      const words = !finger ? "" : /^\d$/.test(finger) ? say("bird_finger", { n: finger }) : finger;
+      return reach ? say(reach, { finger: words }) : words;
     }
     function fingersBeside(line) { // the numbers at a line's side: first position's, then the one used there after a shift
       const shifted = steps.filter(step => step.semitones === line).map(shiftedFinger).filter(Boolean);
-      return Array.from(new Set([instrument.fingers[line]].concat(shifted))).filter(Boolean).join(" / ");
+      const own = steps.map((step, i) => step.semitones === line && (written(i).fingers || {})[placeKey(step)]).filter(Boolean);
+      return Array.from(new Set((own.length ? own : [instrument.fingers[line]]).concat(shifted))).filter(Boolean);
+    }
+
+    function fingerText(fingers, x, y) { // side by side when they fit beside the board, else one above the other
+      const together = fingers.join(" / "), rows = together.length <= MARGIN_LETTERS ? [together] : fingers;
+      return rows.map((row, i) => `<text class="yir-bird__finger" x="${x}" y="${y + (i - (rows.length - 1) / 2) * FINGER_ROW}">${row}</text>`).join("");
+    }
+
+    function treesAround() { // a worked-out scale can have a line, and so a finger's name, where a tree on the right stands
+      const named = written().fingers ? lines.map(line => lineEnds(line).y) : [];
+      return TREES.filter(([x, foot, tall]) => x < CENTER || !named.some(y => y > foot - tall - FINGER_ROW / 2 && y < foot + FINGER_ROW / 2));
     }
 
     function linesToUncover() { // the tapes, then any place this scale needs that has none
@@ -216,7 +238,7 @@
     scalePicks.append(...scaleButtons);
     const showMeButton = button("yir-play", labels.bird_show_me, showMe);
     actions.append(showMeButton, hintButton, button("yir-link", labels.bird_fresh_snow, () => draw()));
-    game.append(goal, scalePicks, says, holder, actions);
+    game.append(...(options.hide_picks ? [] : [goal, scalePicks]), says, holder, actions);
     showPlayed();
     let svg = null, finch = null;
     function showPlayed() { // a tick on each scale played, and how many are left for the star
@@ -244,7 +266,7 @@
       }).join("");
       const names = stringNames.map((name, string) => `<text class="yir-bird__string-name" x="${tidy(spotAt({ string, semitones: 0 })[0])}" y="22">${name}</text>`).join("");
       const spots = everyPlace().map(place => {
-        const [x, y] = spotAt(place), what = place.semitones ? placeWords(place, fingerWords(place)) : say("bird_open", { string: stringNames[place.string] });
+        const [x, y] = spotAt(place), what = spotWords(place);
         return `<circle class="yir-bird__spot" role="button" tabindex="0" data-place="${place.string},${place.semitones}" cx="${tidy(x)}" cy="${tidy(y)}" r="17" aria-label="${what}"/>`;
       }).join("");
       const board = `M${BOARD.topLeft} ${BOARD.top}H${BOARD.topRight}L${BOARD.bottomRight} ${BOARD.bottom}H${BOARD.bottomLeft}Z`;
@@ -257,7 +279,7 @@
         <g clip-path="url(#${clip})">${strings}</g>${names}
         <rect class="yir-bird__nut" x="${BOARD.topLeft - 5}" y="${BOARD.top - 4}" width="${BOARD.topRight - BOARD.topLeft + 10}" height="8" rx="3"/>
         ${[84, 118, 206, 238].map(x => smallPile(random, between(random, 9, 14), 4, x + between(random, -5, 5), BOARD.top - 3)).join("")}
-        ${TREES.map(tree).join("")}<g>${spots}</g><g class="yir-bird__prints"></g><g class="yir-bird__twigs"></g>
+        ${treesAround().map(tree).join("")}<g>${spots}</g><g class="yir-bird__prints"></g><g class="yir-bird__twigs"></g>
         <g class="yir-bird__bird"><ellipse class="yir-bird__bird-shadow" rx="17" ry="4.2" cy="1"/><g class="yir-bird__hop">${window.PCYOFinch.markup()}</g></g></svg>`;
       svg = holder.firstChild;
       finch = window.PCYOFinch.wake(layer("hop"), still);
@@ -272,6 +294,7 @@
       if (activity.tapes && !clear) { says.textContent = say("bird_watch", { lines: lineWords() }); whenSeen(uncoverLines); }
       else { if (activity.tapes) lines.forEach(line => sweep(line, 1)); begin(); }
     }
+    const spotWords = place => place.semitones ? placeWords(place, fingerWords(place)) : say("bird_open", { string: stringNames[place.string] });
     const placeWords = (place, finger) => finger ? say("bird_place", { finger, string: stringNames[place.string] }) : say("bird_string", { string: stringNames[place.string] });
     const placeFrom = node => { const [string, semitones] = node.dataset.place.split(",").map(Number); return { string, semitones }; };
     // ----- uncovering the tapes
@@ -294,7 +317,7 @@
       const marks = lines.map(line => {
         const { left, right, y } = lineEnds(line);
         return `<path class="yir-bird__mark yir-bird__tape--${tapes[line] || "none"}" d="M${left - 12} ${y}H${left - 4}M${right + 4} ${y}H${right + 12}"/>
-          <text class="yir-bird__finger" x="${right + 18}" y="${y}">${fingersBeside(line)}</text>`;
+          ${fingerText(fingersBeside(line), right + 18, y)}`;
       });
       const twigs = lines.map(line => `<g data-twig="${line}"><path class="yir-bird__twig" d="M0 0L-13-${TWIG_LIFT}M-8-12l-9-1M-5-8l2-9"/></g>`);
       layer("lines").innerHTML = swept.join(""); layer("marks").innerHTML = marks.join(""); layer("twigs").innerHTML = twigs.join("");
@@ -373,7 +396,7 @@
       layer("hop").animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: `translate(${dx / 2}px,${dy / 2 - height}px)`, offset: .5 }, { transform: "translate(0,0)" }], { duration: HOP_MS, easing: "ease-in-out" });
     }
     function addPrints(spot, wrong) { // prints sit in a patch of kicked-up snow, so they show on a tape too
-      const random = Math.random, turn = 180 + between(random, -9, 9); // pointing down the board, the way the scale goes up
+      const random = Math.random, turn = (comingDown(at) ? 0 : 180) + between(random, -9, 9); // pointing down the board, the way the scale goes up, or back
       layer("prints").insertAdjacentHTML("beforeend", `<g class="yir-bird__step${wrong ? " yir-bird__step--wrong" : ""}" transform="translate(${tidy(spot[0])} ${tidy(spot[1])})">
         ${smallPile(random, 16.5, 11.5, 0, 0)}<g transform="rotate(${tidy(turn)}) scale(${tidy(birdSize * PRINT_SCALE)})">${pairOfFeet(random)}</g></g>`);
       return layer("prints").lastElementChild;
@@ -406,10 +429,15 @@
       spot = spot || spotAt(place);
       if (place) play(440 * Math.pow(2, (pitch(place) - 69) / 12));
       if (!place || !samePlace(place, steps[at])) { wrongStep(place, spot); return; }
+      const before = comingDown(at) && layer("prints").querySelector(`[data-step="${placeKey(place)}"]`);
+      if (before) before.remove();                                      // new prints replace the ones from going up
       const prints = addPrints(spot);
+      if (ownWay().turn) prints.dataset.step = placeKey(place);
       if (activity.say_next) prints.insertAdjacentHTML("beforeend", `<text class="yir-bird__note" ${shown() > CROWDED ? 'x="-25"' : 'y="23"'}>${nameOf(place)}</text>`);
       hopTo(spot); puff(prints); at++; glow();
-      says.textContent = at < steps.length ? `${nameOf(place)}! ${whatNext()}` : whatNext();
+      const turning = at === ownWay().turn;
+      if (turning) svg.querySelectorAll(".yir-bird__spot").forEach(node => node.setAttribute("aria-label", spotWords(placeFrom(node))));
+      says.textContent = at < steps.length ? `${nameOf(place)}! ${turning ? labels.bird_turn + " " : ""}${whatNext()}` : whatNext();
       if (at >= steps.length) later(() => finch.celebrate(home), HOP_MS + CELEBRATE_AFTER_MS);
       if (at >= steps.length && !watching) { played.add(scale); showPlayed(); done(scale); }
     }

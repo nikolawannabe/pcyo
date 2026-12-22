@@ -1,0 +1,24 @@
+/*
+  The settings on the Bird Prints page (layouts/bird-prints.html, drawn by assets/js/bird-prints-page.js).
+  The page sits in the same winter night as Snow Globe Season, so its colors and buttons, the fingerboard and the finch
+  come from year-in-review.css, which must be loaded first.
+  Contrast (WCAG AA): ice text on the night sky 15:1; the menus' ice text on night blue 15:1, and their border 3:1 or more.
+*/
+.bird-settings { margin: 0 0 1rem; padding: 0.4rem 1.1rem; border-radius: 1.2rem; background: var(--yir-glass); border: 1px solid var(--yir-glass-line); }
+.bird-settings summary { cursor: pointer; font-weight: 700; color: var(--yir-frost-gold); min-height: 2.75rem; line-height: 2.75rem; }
+.bird-settings summary:focus-visible { outline: 3px solid var(--yir-aurora-teal); outline-offset: 3px; }
+.bird-settings__fields { display: flex; flex-wrap: wrap; gap: 0.8rem 1rem; margin: 0.9rem 0; }
+.bird-settings__field { flex: 1 1 7rem; min-width: 0; }
+.bird-settings__field:first-child { flex-basis: 100%; }  /* the scale's name is the longest */
+.bird-settings__field[hidden] { display: none; }
+.bird-settings__field label { display: block; font-weight: 700; margin-bottom: 0.3rem; }
+.bird-settings__select {
+  width: 100%; min-height: 3rem; padding: 0.4rem 0.8rem; font: inherit; font-weight: 700; border-radius: 0.8rem;
+  color: var(--yir-ice); background: var(--yir-night); border: 1px solid var(--yir-frost-gold);
+}
+.bird-settings__select:focus-visible, .bird-settings__check input:focus-visible { outline: 3px solid var(--yir-aurora-teal); outline-offset: 3px; }
+.bird-settings__help { border: none; margin: 0 0 0.6rem; padding: 0; }
+.bird-settings__help legend { font-weight: 700; padding: 0; }
+.bird-settings__check { display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; cursor: pointer; }
+.bird-settings__check input { width: 1.4rem; height: 1.4rem; accent-color: var(--yir-gold); }
+.bird-settings__notice:empty { display: none; }

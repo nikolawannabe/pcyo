@@ -1,0 +1,120 @@
+# The Bird Prints page (/current-students/bird-prints/): every scale, on every string instrument.
+# Its layout is layouts/bird-prints.html. The strings, tapes, bird sizes, recorded notes and most of the game's words are
+# shared with Snow Globe Season and stay in data/year-in-review.yaml (partials/bird-prints-data.html puts them together).
+
+title: "Bird Prints"
+lede: "Pick a scale and help the finch hop up a snowy fingerboard."
+
+# What the page opens with when its address doesn't say.
+defaults: { instrument: violin, scale: major, key: D, octaves: 1, direction: up, tapes: true, glow: false, names: true }
+
+most_octaves: 2  # nothing reaches three in first position; raise this when a three-octave scale is added to `shifted`
+
+# The order of the instrument buttons.
+instrument_order: [violin, viola, cello, bass]
+
+# First position on each instrument, for assets/js/scales.js, which explains the fields. Places are in semitones above
+# the open string. `fingers` names every place someone might step on that isn't in the scale.
+instruments:
+  violin:
+    letter_fingers: { "1": 2, "2": 4, "3": 5, "4": 7 }
+    highest: 7
+    fingers: { "1": "low 1", "2": "1", "3": "low 2", "4": "2", "5": "3", "6": "high 3" }
+  viola:
+    letter_fingers: { "1": 2, "2": 4, "3": 5, "4": 7 }
+    highest: 7
+    fingers: { "1": "low 1", "2": "1", "3": "low 2", "4": "2", "5": "3", "6": "high 3" }
+  cello:
+    fingers: { "1": "1", "2": "1", "3": "2", "4": "3", "5": "4", "6": "4" }
+    hands:
+      - { places: { "2": 1, "3": 2, "4": 3, "5": 4 } }
+      - { name: reach_back, places: { "1": 1, "3": 2, "4": 3, "5": 4 } }
+      - { name: reach_forward, places: { "2": 1, "4": 2, "5": 3, "6": 4 } }
+  bass:
+    one_hand: true  # going between first and half position is a shift
+    fingers: { "1": "1", "2": "1", "3": "2", "4": "4" }
+    hands:
+      - { places: { "2": 1, "3": 2, "4": 4 } }
+      - { name: half_position, places: { "1": 1, "2": 2, "3": 4 } }
+
+# Scales that need a shift can't be worked out by a rule, because teachers finger them differently. Each one here was
+# written out with its fingers. `from:` borrows one from bird_prints in data/year-in-review.yaml. To add another, give
+# its `steps:` and the `fingers:` that come after the shift, as they are written there. Only the way up is written: coming
+# down uses the same places and fingers backward.
+shifted:
+  - { instrument: violin, scale: major, key: D, octaves: 2, from: D-two-octaves }
+  - { instrument: bass, scale: major, key: D, octaves: 1, from: D }
+
+# How the 12 keys are usually written, so nobody meets D♯ major. A scale type names the list it uses.
+key_names:
+  major:   [C, D♭, D, E♭, E, F, G♭, G, A♭, A, B♭, B]
+  minor:   [C, C♯, D, E♭, E, F, F♯, G, G♯, A, B♭, B]
+  mixolydian: [C, D♭, D, E♭, E, F, F♯, G, A♭, A, B♭, B]
+  phrygian: [C, C♯, D, D♯, E, F, F♯, G, G♯, A, B♭, B]
+  chromatic: [C, C♯, D, D♯, E, F, F♯, G, G♯, A, A♯, B]
+  locrian: [C, C♯, D, D♯, E, F, F♯, G, G♯, A, A♯, B]
+
+# Every kind of scale, in the order of the menu. `degrees` compares each note with the major scale: b3 is a lowered
+# third. `name` follows the key ("D" + "natural minor"). `falling` is for a scale with other notes coming down: melodic
+# minor comes down as natural minor. The chromatic scale is written in sharps going up and flats coming down.
+scale_groups:
+  - name: "Major and minor"
+    scales:
+      - { key: major, name: "major", keys: major, degrees: "1 2 3 4 5 6 7" }
+      - { key: natural-minor, name: "natural minor", keys: minor, degrees: "1 2 b3 4 5 b6 b7" }
+      - { key: harmonic-minor, name: "harmonic minor", keys: minor, degrees: "1 2 b3 4 5 b6 7" }
+      - { key: melodic-minor, name: "melodic minor", keys: minor, degrees: "1 2 b3 4 5 6 7", falling: "1 2 b3 4 5 b6 b7" }
+  - name: "Modes"
+    scales:
+      - { key: dorian, name: "Dorian", keys: minor, degrees: "1 2 b3 4 5 6 b7" }
+      - { key: phrygian, name: "Phrygian", keys: phrygian, degrees: "1 b2 b3 4 5 b6 b7" }
+      - { key: lydian, name: "Lydian", keys: major, degrees: "1 2 3 #4 5 6 7" }
+      - { key: mixolydian, name: "Mixolydian", keys: mixolydian, degrees: "1 2 3 4 5 6 b7" }
+      - { key: locrian, name: "Locrian", keys: locrian, degrees: "1 b2 b3 4 b5 b6 b7" }
+  - name: "Pentatonic, blues, and chromatic"
+    scales:
+      - { key: major-pentatonic, name: "major pentatonic", keys: major, degrees: "1 2 3 5 6" }
+      - { key: minor-pentatonic, name: "minor pentatonic", keys: minor, degrees: "1 b3 4 5 b7" }
+      - { key: blues, name: "blues", keys: minor, degrees: "1 b3 4 b5 5 b7" }
+      - { key: chromatic, name: "chromatic", keys: chromatic, sharps: true, degrees: "1 #1 2 #2 3 4 #4 5 #5 6 #6 7" }
+  - name: "Arpeggios"
+    scales:
+      - { key: major-arpeggio, name: "major arpeggio", keys: major, degrees: "1 3 5" }
+      - { key: minor-arpeggio, name: "minor arpeggio", keys: minor, degrees: "1 b3 5" }
+      - { key: dominant-seventh, name: "dominant seventh arpeggio", keys: major, degrees: "1 3 5 b7" }
+      - { key: diminished-seventh, name: "diminished seventh arpeggio", keys: minor, degrees: "1 b3 b5 bb7" }
+
+# The page's own words. They go on top of the bird_… words in data/year-in-review.yaml.
+# {scale} "D major", {instrument} "violin", {n} a number, {lines} "tapes" or "finger lines", {finger} a finger's words
+labels:
+  heading: "{scale} on {instrument}"
+  in_octaves: "{scale} in {n} octaves"
+  settings: "Choose a scale"
+  instrument: "Instrument"
+  scale: "Scale"
+  key: "Key"
+  octaves: "Octaves"
+  direction: "Direction"
+  up: "Up"
+  up-down: "Up and down"
+  up_and_down: "{scale} up and down"
+  only_up: "{scale} (going up)"
+  start: "Start on"
+  help: "Help along the way"
+  tapes: "Show the {lines}"
+  glow: "Light up the next step"
+  names: "Say the next note"
+  key_needs_shift: "{key} (needs a shift)"
+  no_key_fits: "Every {scale} scale with {n} octaves needs a shift on {instrument}, so it isn't here yet. Try fewer octaves or another scale."
+  moved: "That scale needs a shift on {instrument}, so here is {scale} instead."
+  unknown_link: "Part of that link didn't make sense, so some settings are the usual ones."
+  copy_link: "Copy the link to this scale"
+  copied: "Copied! Anyone who opens the link gets this scale with these settings."
+  copy_failed: "Copy the address from the top of your browser instead."
+  reach_back: "{finger}, reaching back"
+  reach_forward: "{finger}, reaching forward"
+  half_position: "{finger} in half position"
+  bird_turn: "That's the top! Now back down."
+  bird_goal: ""
+  bird_star_left: ""
+  bird_played_all: ""

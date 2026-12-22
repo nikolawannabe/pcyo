@@ -1,0 +1,28 @@
+{{- /*
+  The Bird Prints page at /current-students/bird-prints/ (content/bird-prints.md sets layout = 'bird-prints'): play any
+  scale up a snowy fingerboard, on any string instrument.
+  Words, scales and fingerings: data/bird-prints.yaml, put together with what Snow Globe Season shares by
+  partials/bird-prints-data.html and written into the page as JSON for assets/js/bird-prints-page.js, which draws the
+  settings. It needs scales.js (works the scales out), bird-prints.js (the board), finch.js, game-art.js,
+  violin-notes.js and string-sound.js. Styles: assets/ananke/css/bird-prints.css, and year-in-review.css for the winter night.
+*/ -}}
+{{ define "header" }}{{ partials.Include "page-header.html" . }}{{ end }}
+{{ define "main" }}
+  {{- $game := partial "bird-prints-data.html" site.Data }}
+  <div class="yir-page">
+    <div class="yir-snow" aria-hidden="true"></div>{{/* filled by snow-sky.js */}}
+    <div class="yir">
+      <h1 class="yir-title">{{ $game.title }}</h1>
+      <p class="yir-lede">{{ $game.lede }}</p>
+      <div id="bird-prints">
+        <noscript><p class="yir-msg">This game needs JavaScript turned on in your browser.</p></noscript>
+      </div>
+    </div>
+  </div>
+  <script type="application/json" id="bird-prints-data">{{ $game | jsonify | safeJS }}</script>
+  {{- range slice "snow-sky" "game-art" "violin-notes" "string-sound" "finch" "scales" "bird-prints" "bird-prints-page" }}
+    {{- with resources.Get (printf "js/%s.js" .) }}
+  <script src="{{ .RelPermalink }}"></script>
+    {{- end }}
+  {{- end }}
+{{ end }}
