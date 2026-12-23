@@ -3,9 +3,14 @@
   registrar. Takes quick_links from data/current-students.yaml. A link with email: true mails the registrar
   (the address is in data/footer.yaml, so it is kept in one place). A logo replaces the icon; it is decorative
   (empty alt text) because the label beside it names the link.
+  A link with plain: true is a line of small text (Bird Prints), not a button.
 */ -}}
 <ul class="cs-quick">
   {{- range . }}
+  {{- if .plain }}
+  <li class="cs-quick__item cs-fineprint"><a href="{{ .url }}">{{ .label }}</a>: {{ .text }}</li>
+  {{- continue }}
+  {{- end }}
   {{- $url := .url }}{{ if .email }}{{ $url = printf "mailto:%s" site.Data.footer.contact.email }}{{ end }}
   <li class="cs-quick__item">
     <a class="cs-quick__link{{ if .secondary }} cs-quick__link--secondary{{ end }}" href="{{ $url }}">

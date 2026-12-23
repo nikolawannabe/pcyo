@@ -8,6 +8,7 @@ intro: Everything for families already in our classes, in one place.
 # or logo: an image in static/ shown instead of the icon (the label still says what it is).
 # email: true makes the button a mail link to the registrar (no url needed).
 # secondary: true draws it smaller and quieter, below the others.
+# plain: true makes it one line of small text with a link, not a button.
 quick_links:
   - label: Family Portal
     text: Sign in to your family's Jovial account.
@@ -22,6 +23,10 @@ quick_links:
     email: true
     icon: mail
     secondary: true
+  - label: Bird Prints
+    text: a little game for practicing scales.
+    url: /current-students/bird-prints/
+    plain: true
 
 # The month calendar at the top of the page (layouts/partials/month-calendar.html). It opens on the current month.
 month:
